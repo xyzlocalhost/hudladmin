@@ -100,14 +100,15 @@ export async function POST(
       }
     }
 
+    // RLS: owner, org peer, or super-admin can select the row.
     const { data: device, error: devErr } = await supabase
       .from("devices")
-      .select("id, owner_id, status, name")
+      .select("id, owner_id, org_id, status, name")
       .eq("id", deviceId)
       .maybeSingle();
 
     if (devErr) throw devErr;
-    if (!device || device.owner_id !== user.id) {
+    if (!device) {
       return NextResponse.json({ error: "Device not found" }, { status: 404 });
     }
     if (device.status === "offline") {

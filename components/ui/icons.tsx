@@ -38,6 +38,7 @@ export const icons: Record<string, ReactNode> = {
   refresh: (<path d="M21 12a9 9 0 11-3-6.7M21 4v6h-6" />),
   disk: (<><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></>),
   filter: (<path d="M4 5h16l-6 7v5l-4 2v-7L4 5z" />),
+  users: (<><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></>),
 };
 
 export function Ic({ name, sm }: { name: string; sm?: boolean }) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hashToken, newDeviceToken, safeEqual } from "@/lib/agent-auth";
+import { hashToken, newDeviceToken } from "@/lib/agent-auth";
+import { resolveEnrollSecret } from "@/lib/enroll-keys";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -13,24 +14,36 @@ type Body = {
   lan_ip?: string | null;
 };
 
-async function resolveOwnerId(admin: ReturnType<typeof createAdminClient>): Promise<string> {
+async function resolveLegacyOwnerId(
+  admin: ReturnType<typeof createAdminClient>,
+): Promise<string> {
   const envOwner = process.env.HUDL_OWNER_USER_ID;
   if (envOwner) return envOwner;
 
   const { data, error } = await admin
     .from("profiles")
     .select("id")
+    .eq("is_super_admin", true)
     .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
 
   if (error) throw error;
-  if (!data?.id) {
+  if (data?.id) return data.id;
+
+  const { data: first, error: firstErr } = await admin
+    .from("profiles")
+    .select("id")
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (firstErr) throw firstErr;
+  if (!first?.id) {
     throw new Error(
       "No owner profile yet. Sign up once in the web app, or set HUDL_OWNER_USER_ID.",
     );
   }
-  return data.id;
+  return first.id;
 }
 
 export async function POST(req: NextRequest) {
@@ -39,13 +52,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Supabase not configured" }, { status: 503 });
     }
 
-    const secret = process.env.AGENT_ENROLL_SECRET;
-    if (!secret) {
-      return NextResponse.json({ error: "AGENT_ENROLL_SECRET not set" }, { status: 503 });
-    }
-
     const provided = req.headers.get("x-hudl-enroll-secret") ?? "";
-    if (!safeEqual(provided, secret)) {
+    const legacySecret = process.env.AGENT_ENROLL_SECRET;
+
+    const admin = createAdminClient();
+    const legacyOwnerId = await resolveLegacyOwnerId(admin);
+    const tenant = await resolveEnrollSecret(admin, provided, legacySecret, legacyOwnerId);
+
+    if (!tenant) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -55,8 +69,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "hostname required" }, { status: 400 });
     }
 
-    const admin = createAdminClient();
-    const ownerId = await resolveOwnerId(admin);
+    const ownerId = tenant.ownerUserId;
+    const orgId = tenant.orgId;
     const token = newDeviceToken();
     const tokenHash = hashToken(token);
     const name = (body.name ?? hostname).trim() || hostname;
@@ -79,6 +93,7 @@ export async function POST(req: NextRequest) {
           os: body.os ?? null,
           agent_version: body.agent_version ?? null,
           lan_ip: body.lan_ip ?? null,
+          org_id: orgId,
           status: "online",
           last_seen_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -97,6 +112,7 @@ export async function POST(req: NextRequest) {
         .from("devices")
         .insert({
           owner_id: ownerId,
+          org_id: orgId,
           name,
           hostname,
           os: body.os ?? null,
