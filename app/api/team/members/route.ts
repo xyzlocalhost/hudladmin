@@ -35,7 +35,9 @@ export async function GET() {
 
     const { data: keys, error } = await admin
       .from("enroll_keys")
-      .select("id, slug, label, owner_user_id, org_id, revoked_at, created_at")
+      .select(
+        "id, slug, label, owner_user_id, org_id, revoked_at, created_at, download_count, last_downloaded_at",
+      )
       .order("created_at", { ascending: false });
     if (error) throw error;
 
@@ -72,6 +74,8 @@ export async function GET() {
       email: emailById.get(k.owner_user_id) ?? null,
       revoked: Boolean(k.revoked_at),
       createdAt: k.created_at,
+      downloadCount: k.download_count ?? 0,
+      lastDownloadedAt: k.last_downloaded_at ?? null,
       downloadUrl: `${origin}/get/${k.slug}`,
     }));
 

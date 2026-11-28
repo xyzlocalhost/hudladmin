@@ -44,6 +44,13 @@ export async function GET(_req: Request, ctx: Ctx) {
 
     const objectPath = await ensureStampedTenantExe(admin, slug, key.secret);
     const signedUrl = await createReleaseSignedUrl(admin, objectPath);
+
+    // Count successful hand-offs (valid slug + stamped EXE ready).
+    const { error: bumpErr } = await admin.rpc("bump_enroll_download", { p_slug: slug });
+    if (bumpErr) {
+      console.warn("[get/slug] bump download count failed", bumpErr.message);
+    }
+
     return NextResponse.redirect(signedUrl, 302);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Download unavailable";

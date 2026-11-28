@@ -14,8 +14,22 @@ type MemberRow = {
   email: string | null;
   revoked: boolean;
   createdAt: string;
+  downloadCount: number;
+  lastDownloadedAt: string | null;
   downloadUrl: string;
 };
+
+function formatDownloads(m: MemberRow): string {
+  const n = m.downloadCount || 0;
+  const base = n === 1 ? "1 download" : `${n} downloads`;
+  if (!m.lastDownloadedAt) return base;
+  try {
+    const when = new Date(m.lastDownloadedAt).toLocaleString();
+    return `${base} · last ${when}`;
+  } catch {
+    return base;
+  }
+}
 
 export default function TeamPage() {
   const { fireToast } = useToast();
@@ -181,6 +195,7 @@ export default function TeamPage() {
                 <div className="team-who">
                   <strong>{m.displayName}</strong>
                   <small>{m.email || m.slug}</small>
+                  <small className="team-stats">{formatDownloads(m)}</small>
                 </div>
                 <code className="team-url">{m.downloadUrl}</code>
                 <div className="team-acts">
