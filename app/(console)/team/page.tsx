@@ -127,7 +127,7 @@ export default function TeamPage() {
   }
 
   const share = members.find((m) => !m.revoked) ?? null;
-  const guideUrl = share?.installPageUrl || "https://hudladmin.vercel.app/install";
+  const guideUrl = share?.installPageUrl || "/installers";
 
   return (
     <section className="view active">

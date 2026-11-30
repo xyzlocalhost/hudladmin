@@ -25,7 +25,7 @@ function linksForSlug(slug: string) {
   return {
     downloadUrl: `${origin}/get/${slug}`,
     downloadUrlLite: `${origin}/get/${slug}?kind=lite`,
-    installPageUrl: `${origin}/install`,
+    installPageUrl: `${origin}/installers`,
   };
 }
 
