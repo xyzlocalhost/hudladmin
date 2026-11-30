@@ -18,17 +18,20 @@ type Ctx = { params: Promise<{ slug: string }> };
 function resolveKind(slug: string, req: Request): { slug: string; kind: AgentReleaseKind } {
   const url = new URL(req.url);
   const q = parseReleaseKind(url.searchParams.get("kind") || url.searchParams.get("v"));
-  // Support /get/bob/lite style via trailing segment encoded in slug when rewritten — also ?kind=lite
-  if (slug.endsWith("-lite")) {
-    return { slug: slug.replace(/-lite$/, ""), kind: "lite" };
+  for (const kind of ["lite", "remote", "portable"] as const) {
+    if (slug.endsWith(`-${kind}`)) {
+      return { slug: slug.slice(0, -(kind.length + 1)), kind };
+    }
   }
   return { slug, kind: q };
 }
 
 /**
  * Personalized one-file download.
- * Full:  /get/<slug>
- * Lite:  /get/<slug>?kind=lite   or   /get/<slug>-lite
+ * Full:     /get/<slug>
+ * Remote:   /get/<slug>?kind=remote
+ * Portable: /get/<slug>?kind=portable
+ * Lite:     /get/<slug>?kind=lite
  */
 export async function GET(req: Request, ctx: Ctx) {
   try {

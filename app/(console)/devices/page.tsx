@@ -96,11 +96,25 @@ export default function DevicesPage() {
                   </div>
                 </div>
                 <div className="devrole">{d.role}</div>
-                {setupBadge ? (
-                  <div className={`setup-pill${setupBadge === "Setup issue" ? " err" : ""}`}>
-                    {setupBadge}
-                  </div>
-                ) : null}
+                <div className="dev-pills">
+                  {setupBadge ? (
+                    <div className={`setup-pill${setupBadge === "Setup issue" ? " err" : ""}`}>
+                      {setupBadge}
+                    </div>
+                  ) : null}
+                  {d.agentProfile ? (
+                    <div className="setup-pill">{d.agentProfile}</div>
+                  ) : null}
+                  {d.persistenceEnabled === true ? (
+                    <div className="setup-pill ok" title={d.persistenceDetail || "Boot task present"}>
+                      Persistence on
+                    </div>
+                  ) : d.persistenceEnabled === false ? (
+                    <div className="setup-pill" title={d.persistenceDetail || "No boot task"}>
+                      Persistence off
+                    </div>
+                  ) : null}
+                </div>
                 <DeviceStats d={d} />
                 <div className="devfoot">
                   {d.status === "offline" ? (

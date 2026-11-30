@@ -21,11 +21,12 @@ function appOrigin() {
 
 function linksForSlug(slug: string) {
   const origin = appOrigin();
-  // Always personal (stamped) — never return shared /get master URLs here.
-  // Works the same for super-admin and normal teammates.
+  // Always personal (stamped) — every logged-in user gets their own slug links.
   return {
     installPageUrl: `${origin}/installers`,
     downloadUrl: `${origin}/get/${slug}`,
+    downloadUrlRemote: `${origin}/get/${slug}?kind=remote`,
+    downloadUrlPortable: `${origin}/get/${slug}?kind=portable`,
     downloadUrlLite: `${origin}/get/${slug}?kind=lite`,
   };
 }

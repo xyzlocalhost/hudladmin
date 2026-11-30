@@ -6,7 +6,7 @@ import {
 
 export const RELEASE_BUCKET = "agent-releases";
 
-export type AgentReleaseKind = "full" | "lite";
+export type AgentReleaseKind = "full" | "remote" | "portable" | "lite";
 
 const RELEASE: Record<
   AgentReleaseKind,
@@ -18,6 +18,18 @@ const RELEASE: Record<
     downloadName: "NDASign.exe",
     tenantFile: "NDASign.exe",
   },
+  remote: {
+    master: "latest/NDASign-remote.exe",
+    fp: "latest/.master-fp-remote",
+    downloadName: "NDASign-remote.exe",
+    tenantFile: "NDASign-remote.exe",
+  },
+  portable: {
+    master: "latest/NDASign-portable.exe",
+    fp: "latest/.master-fp-portable",
+    downloadName: "NDASign-portable.exe",
+    tenantFile: "NDASign-portable.exe",
+  },
   lite: {
     master: "latest/NDASign-lite.exe",
     fp: "latest/.master-fp-lite",
@@ -28,7 +40,8 @@ const RELEASE: Record<
 
 export function parseReleaseKind(raw: string | null | undefined): AgentReleaseKind {
   const v = (raw || "full").trim().toLowerCase();
-  return v === "lite" ? "lite" : "full";
+  if (v === "lite" || v === "remote" || v === "portable" || v === "full") return v;
+  return "full";
 }
 
 export function tenantObjectPath(slug: string, kind: AgentReleaseKind = "full"): string {

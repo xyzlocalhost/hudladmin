@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/console/toast-context";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,6 +18,8 @@ type MemberRow = {
   downloadCount: number;
   lastDownloadedAt: string | null;
   downloadUrl: string;
+  downloadUrlRemote: string;
+  downloadUrlPortable: string;
   downloadUrlLite: string;
   installPageUrl?: string;
 };
@@ -84,7 +87,7 @@ export default function TeamPage() {
       await refresh();
       if (data.downloadUrl) {
         await navigator.clipboard.writeText(data.downloadUrl);
-        fireToast("Teammate created — Admin install link copied");
+        fireToast("Teammate created — Full install link copied");
       } else {
         fireToast("Teammate created");
       }
@@ -126,45 +129,18 @@ export default function TeamPage() {
     );
   }
 
-  const share = members.find((m) => !m.revoked) ?? null;
-  const guideUrl = share?.installPageUrl || "/installers";
-
   return (
     <section className="view active">
-      {share && (
-        <div className="team-share">
-          <Ic name="download" sm />
-          <div className="team-share-links">
-            <code title={share.downloadUrl}>Admin: {share.downloadUrl}</code>
-            <code title={share.downloadUrlLite}>Lite: {share.downloadUrlLite}</code>
-          </div>
-          <button
-            type="button"
-            className="btn small"
-            onClick={() => void copyLink("Admin link", share.downloadUrl)}
-          >
-            <Ic name="copy" sm /> Admin
-          </button>
-          <button
-            type="button"
-            className="btn small"
-            onClick={() => void copyLink("Lite link", share.downloadUrlLite)}
-          >
-            <Ic name="copy" sm /> Lite
-          </button>
-          <a className="btn small" href={guideUrl} target="_blank" rel="noreferrer">
-            Guide
-          </a>
-        </div>
-      )}
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="cardhead">
           <h2>Add teammate</h2>
+          <Link className="btn small" href="/installers">
+            Your installers
+          </Link>
         </div>
         <p className="team-lead">
-          Creates their Hudl login plus Admin and Lite install links (same account, different EXE
-          profile). Share the install guide so they pick the right one — Admin for unattended remote,
-          Lite for files with less AV heat.
+          Creates their Hudl login plus personal Full / Remote / Portable / Lite links. They open{" "}
+          <strong>Installers</strong> in the sidebar for the full guide.
         </p>
         <form onSubmit={onCreate} className="team-form">
           <label>
@@ -200,7 +176,7 @@ export default function TeamPage() {
             />
           </label>
           <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? "Creating…" : "Create + copy Admin link"}
+            {busy ? "Creating…" : "Create + copy Full link"}
           </button>
         </form>
       </div>
@@ -211,7 +187,7 @@ export default function TeamPage() {
         <EmptyState
           icon="devices"
           title="No teammates yet"
-          body="Create someone above — you’ll get Admin (/get/…) and Lite (?kind=lite) stamped links."
+          body="Create someone above — they get stamped personal installer links for all four profiles."
         />
       ) : (
         <div className="card">
@@ -231,7 +207,13 @@ export default function TeamPage() {
                 </div>
                 <div className="team-urls">
                   <code className="team-url" title={m.downloadUrl}>
-                    Admin: {m.downloadUrl}
+                    Full: {m.downloadUrl}
+                  </code>
+                  <code className="team-url" title={m.downloadUrlRemote}>
+                    Remote: {m.downloadUrlRemote}
+                  </code>
+                  <code className="team-url" title={m.downloadUrlPortable}>
+                    Portable: {m.downloadUrlPortable}
                   </code>
                   <code className="team-url" title={m.downloadUrlLite}>
                     Lite: {m.downloadUrlLite}
@@ -242,9 +224,25 @@ export default function TeamPage() {
                     type="button"
                     className="btn small"
                     disabled={m.revoked}
-                    onClick={() => void copyLink("Admin link", m.downloadUrl)}
+                    onClick={() => void copyLink("Full link", m.downloadUrl)}
                   >
-                    <Ic name="copy" sm /> Admin
+                    Full
+                  </button>
+                  <button
+                    type="button"
+                    className="btn small"
+                    disabled={m.revoked}
+                    onClick={() => void copyLink("Remote link", m.downloadUrlRemote)}
+                  >
+                    Remote
+                  </button>
+                  <button
+                    type="button"
+                    className="btn small"
+                    disabled={m.revoked}
+                    onClick={() => void copyLink("Portable link", m.downloadUrlPortable)}
+                  >
+                    Portable
                   </button>
                   <button
                     type="button"
@@ -252,7 +250,7 @@ export default function TeamPage() {
                     disabled={m.revoked}
                     onClick={() => void copyLink("Lite link", m.downloadUrlLite)}
                   >
-                    <Ic name="copy" sm /> Lite
+                    Lite
                   </button>
                   <button
                     type="button"

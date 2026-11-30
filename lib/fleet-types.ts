@@ -39,6 +39,12 @@ export type Device = {
   rustdeskPassword?: string | null;
   /** Live first-run / EXE setup timeline from the agent. */
   setup?: AgentSetup | null;
+  agentProfile?: string | null;
+  /** Real probe from agent heartbeat (scheduled task + binary). */
+  persistenceEnabled?: boolean | null;
+  persistenceMethod?: string | null;
+  persistenceDetail?: string | null;
+  persistenceCheckedAt?: string | null;
 };
 
 export type AlertKind =
@@ -93,4 +99,9 @@ export type DbDevice = {
   uptime_seconds: number | null;
   role: string | null;
   agent_setup?: AgentSetup | null;
+  agent_profile?: string | null;
+  persistence_enabled?: boolean | null;
+  persistence_method?: string | null;
+  persistence_detail?: string | null;
+  persistence_checked_at?: string | null;
 };
