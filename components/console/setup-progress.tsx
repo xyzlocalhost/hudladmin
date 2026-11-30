@@ -10,6 +10,8 @@ function stepClass(status: string): string {
 export function isSetupBusy(setup: AgentSetup | null | undefined): boolean {
   if (!setup) return false;
   if (setup.phase === "ready" && !setup.error) return false;
+  // Agent online; remote desktop waits for dashboard Connect — not "busy".
+  if (setup.phase === "awaiting_remote") return false;
   if (setup.error) return false;
   return setup.steps.some((s) => s.status === "active" || s.status === "pending");
 }

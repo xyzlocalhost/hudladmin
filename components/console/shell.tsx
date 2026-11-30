@@ -1,20 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { useFleetContext } from "@/components/console/fleet-context";
 import { useToast } from "@/components/console/toast-context";
 import { Ic, icons } from "@/components/ui/icons";
-import { navIdFromPath, navItems, titles } from "@/lib/console-nav";
+import { navIdFromPath, titles, visibleNavItems } from "@/lib/console-nav";
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const navId = navIdFromPath(pathname);
   const [t0, t1] = titles[navId] ?? titles.overview;
   const { devices, alerts, source, loading } = useFleetContext();
-  const { toast } = useToast();
+  const { toast, fireToast } = useToast();
   const unreadAlerts = alerts.filter((a) => a.unread).length;
+
+  const [superAdmin, setSuperAdmin] = useState(false);
+  const [installUrl, setInstallUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [accessRes, linkRes] = await Promise.all([
+          fetch("/api/me/access"),
+          fetch("/api/me/install-link"),
+        ]);
+        if (accessRes.ok) {
+          const access = await accessRes.json();
+          if (!cancelled) setSuperAdmin(Boolean(access.superAdmin));
+          if (access.superAdmin === false && pathname.startsWith("/team")) {
+            router.replace("/devices");
+          }
+        }
+        if (linkRes.ok) {
+          const link = await linkRes.json();
+          if (!cancelled && link.downloadUrl) setInstallUrl(link.downloadUrl);
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, router]);
+
+  const nav = visibleNavItems(superAdmin);
+
+  async function copyInstallLink() {
+    if (!installUrl) return;
+    try {
+      await navigator.clipboard.writeText(installUrl);
+      fireToast("Install link copied");
+    } catch {
+      fireToast(installUrl);
+    }
+  }
 
   return (
     <div className="app">
@@ -25,7 +69,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </Link>
         <div className="navlabel">WORKSPACE</div>
         <nav className="nav">
-          {navItems.map((n) => (
+          {nav.map((n) => (
             <Link key={n.id} href={n.href} className={navId === n.id ? "active" : ""}>
               <Ic name={n.icon} /><span className="navtext">{n.label}</span>
               {n.id === "alerts" && unreadAlerts > 0 && <span className="navbadge">{unreadAlerts}</span>}
@@ -33,9 +77,18 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebottom">
+          {installUrl && (
+            <div className="secure install-link-box">
+              <div className="shd"><Ic name="download" sm />Install link</div>
+              <p className="install-link-url" title={installUrl}>{installUrl}</p>
+              <button type="button" className="btn small" onClick={() => void copyInstallLink()}>
+                <Ic name="copy" sm /> Copy link
+              </button>
+            </div>
+          )}
           <div className="secure">
             <div className="shd"><Ic name="shield" sm />Owner workspace</div>
-            <p>Run the agent on a laptop and it shows up here. No pairing codes — this fleet is yours.</p>
+            <p>Share your install link — laptops enroll under your account. Files work immediately; remote desktop installs when you Connect.</p>
           </div>
           <div className="profile">
             <div className="avatar">Y</div>
@@ -52,6 +105,11 @@ export function Shell({ children }: { children: ReactNode }) {
             <p>{t1}</p>
           </div>
           <div className="actions">
+            {installUrl && (
+              <button type="button" className="btn small" onClick={() => void copyInstallLink()}>
+                <Ic name="copy" sm /> Copy install link
+              </button>
+            )}
             <span className={`chip ${source === "live" ? "ok" : "neutral"} livechip`}>
               {loading ? "Syncing…" : source === "live" ? "Live heartbeats" : "Mock fleet"}
             </span>

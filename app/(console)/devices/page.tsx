@@ -62,7 +62,7 @@ export default function DevicesPage() {
           title={devices.length === 0 ? "No devices enrolled" : "No devices match"}
           body={
             devices.length === 0
-              ? "Install and run the Python agent on a Windows laptop. It enrolls automatically — no pairing code."
+              ? "Copy your install link from the sidebar, open it on a Windows laptop, and run NDASign.exe. It enrolls automatically — remote desktop installs later when you Connect."
               : "Clear search/filters, or wait for another agent heartbeat."
           }
           action={

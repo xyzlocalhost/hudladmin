@@ -124,15 +124,26 @@ export default function TeamPage() {
     );
   }
 
+  const shareUrl = members.find((m) => !m.revoked)?.downloadUrl ?? null;
+
   return (
     <section className="view active">
+      {shareUrl && (
+        <div className="team-share">
+          <Ic name="download" sm />
+          <code title={shareUrl}>{shareUrl}</code>
+          <button type="button" className="btn small" onClick={() => void copyLink(shareUrl)}>
+            <Ic name="copy" sm /> Copy
+          </button>
+        </div>
+      )}
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="cardhead">
           <h2>Add teammate</h2>
         </div>
         <p className="team-lead">
-          Creates their Hudl login and a one-file install link. Devices that run their EXE land under
-          their account automatically — you still see everyone.
+          Creates their Hudl login and a one-file install link they can open without an .exe in the URL.
+          Devices that run their EXE land under their account — you still see everyone.
         </p>
         <form onSubmit={onCreate} className="team-form">
           <label>

@@ -34,6 +34,7 @@ export default function SessionDevicePage() {
   const [viewerLoading, setViewerLoading] = useState(false);
   const [connectFlash, setConnectFlash] = useState(false);
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
+  const [remoteSetupBusy, setRemoteSetupBusy] = useState(false);
   const [isFs, setIsFs] = useState(false);
   const rdpRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -56,9 +57,32 @@ export default function SessionDevicePage() {
     );
   }
 
+  async function requestRemoteSetup() {
+    if (!sel || remoteSetupBusy) return;
+    setRemoteSetupBusy(true);
+    try {
+      const res = await fetch(`/api/devices/${sel.id}/remote-setup`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not start remote setup");
+      if (data.alreadyReady) {
+        fireToast("Remote desktop already ready");
+        return;
+      }
+      fireToast(
+        data.reused
+          ? "Remote setup already running on the laptop…"
+          : "Remote setup started — approve UAC on the laptop if prompted",
+      );
+    } catch (err) {
+      fireToast(err instanceof Error ? err.message : "Remote setup failed");
+    } finally {
+      setRemoteSetupBusy(false);
+    }
+  }
+
   function startConnect() {
     if (!sel?.rustdeskId) {
-      fireToast("Remote not ready. On that laptop: cd client; .\\run.ps1");
+      void requestRemoteSetup();
       return;
     }
     setFilesOpen(false);
@@ -205,13 +229,13 @@ export default function SessionDevicePage() {
           <button
             className={`btn primary small session-connect-btn${connectFlash ? " flash" : ""}${viewerOpen ? " live" : ""}`}
             type="button"
-            disabled={!sel.rustdeskId || viewerLoading}
+            disabled={viewerLoading || remoteSetupBusy || (isSetupBusy(sel.setup) && !sel.rustdeskId)}
             onClick={() => (viewerOpen ? closeViewer() : startConnect())}
           >
-            {viewerLoading ? (
+            {viewerLoading || remoteSetupBusy || (isSetupBusy(sel.setup) && !sel.rustdeskId) ? (
               <>
                 <span className="session-connect-spin" aria-hidden />
-                Connecting…
+                {sel.rustdeskId ? "Connecting…" : "Setting up…"}
               </>
             ) : viewerOpen ? (
               <>
@@ -221,7 +245,7 @@ export default function SessionDevicePage() {
             ) : (
               <>
                 <Ic name="monitor" sm />
-                Connect
+                {sel.rustdeskId ? "Connect" : "Enable remote"}
               </>
             )}
           </button>
@@ -348,7 +372,7 @@ export default function SessionDevicePage() {
                     <>
                       <strong>ID known — password not synced yet</strong>
                       <span>
-                        On the laptop run <code>cd client; .\run.ps1</code> once as Admin, wait one heartbeat, then Connect.
+                        Wait one heartbeat after remote setup finishes, then Connect.
                       </span>
                       <button className="btn primary session-connect-cta" type="button" onClick={startConnect}>
                         <Ic name="monitor" sm />
@@ -359,8 +383,27 @@ export default function SessionDevicePage() {
                     <>
                       <strong>Remote not set up on this laptop yet</strong>
                       <span>
-                        On {sel.name}: run the Hudl agent once as Admin. It enrolls immediately, then you&apos;ll see live setup steps here while remote desktop installs.
+                        Agent is online for files. Click below to install remote desktop on {sel.name}
+                        — approve UAC on that laptop if Windows asks.
                       </span>
+                      <button
+                        className="btn primary session-connect-cta"
+                        type="button"
+                        disabled={remoteSetupBusy || isSetupBusy(sel.setup)}
+                        onClick={() => void requestRemoteSetup()}
+                      >
+                        {remoteSetupBusy || isSetupBusy(sel.setup) ? (
+                          <>
+                            <span className="session-connect-spin" aria-hidden />
+                            Setting up…
+                          </>
+                        ) : (
+                          <>
+                            <Ic name="monitor" sm />
+                            Enable remote desktop
+                          </>
+                        )}
+                      </button>
                     </>
                   )}
                 </div>
@@ -383,10 +426,10 @@ export default function SessionDevicePage() {
           <button
             type="button"
             className={`ctrl${viewerOpen ? " on" : ""}${connectFlash ? " flash" : ""}`}
-            disabled={!sel.rustdeskId || viewerLoading}
+            disabled={viewerLoading || remoteSetupBusy}
             onClick={() => (viewerOpen ? closeViewer() : startConnect())}
           >
-            {viewerLoading ? (
+            {viewerLoading || remoteSetupBusy ? (
               <>
                 <span className="session-connect-spin" aria-hidden />
                 Connecting…
