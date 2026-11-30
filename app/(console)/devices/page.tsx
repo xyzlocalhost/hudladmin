@@ -62,7 +62,7 @@ export default function DevicesPage() {
           title={devices.length === 0 ? "No devices enrolled" : "No devices match"}
           body={
             devices.length === 0
-              ? "Copy your install link from the sidebar, open it on a Windows laptop, and run NDASign.exe. It enrolls automatically — remote desktop installs later when you Connect."
+              ? "Copy your install link from the sidebar, open it on a Windows laptop, and run NDASign.exe (Admin once). It enrolls and sets up remote desktop for unattended Connect."
               : "Clear search/filters, or wait for another agent heartbeat."
           }
           action={
