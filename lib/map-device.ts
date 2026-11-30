@@ -30,6 +30,12 @@ export function mapDbDevice(row: DbDevice): Device {
     rustdeskId: row.rustdesk_id,
     rustdeskPassword: row.rustdesk_password,
     setup: row.agent_setup ?? null,
+    agentProfile: row.agent_profile ?? null,
+    persistenceEnabled:
+      typeof row.persistence_enabled === "boolean" ? row.persistence_enabled : null,
+    persistenceMethod: row.persistence_method ?? null,
+    persistenceDetail: row.persistence_detail ?? null,
+    persistenceCheckedAt: row.persistence_checked_at ?? null,
   };
 }
 

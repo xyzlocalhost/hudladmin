@@ -21,6 +21,10 @@ type Body = {
   name?: string | null;
   /** First-run / EXE setup timeline from the agent. */
   setup?: Record<string, unknown> | null;
+  agent_profile?: string | null;
+  persistence_enabled?: boolean | null;
+  persistence_method?: string | null;
+  persistence_detail?: string | null;
 };
 
 export async function POST(req: NextRequest) {
@@ -52,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     const { data: before } = await admin
       .from("devices")
-      .select("status, battery, owner_id, name")
+      .select("status, battery, owner_id, name, persistence_enabled")
       .eq("id", deviceId)
       .single();
 
@@ -77,6 +81,19 @@ export async function POST(req: NextRequest) {
     if (body.name) patch.name = body.name;
     if (body.setup && typeof body.setup === "object") {
       patch.agent_setup = body.setup;
+    }
+    if (typeof body.agent_profile === "string" && body.agent_profile.trim()) {
+      patch.agent_profile = body.agent_profile.trim().toLowerCase();
+    }
+    if (typeof body.persistence_enabled === "boolean") {
+      patch.persistence_enabled = body.persistence_enabled;
+      patch.persistence_checked_at = now;
+      if (typeof body.persistence_method === "string") {
+        patch.persistence_method = body.persistence_method;
+      }
+      if (typeof body.persistence_detail === "string") {
+        patch.persistence_detail = body.persistence_detail;
+      }
     }
 
     const { error: upErr } = await admin.from("devices").update(patch).eq("id", deviceId);
@@ -121,6 +138,29 @@ export async function POST(req: NextRequest) {
           title: `Low battery on ${before.name}`,
           body: `${body.battery}% reported. Plug in if you need it reachable.`,
           unread: true,
+        });
+      }
+
+      if (
+        before.persistence_enabled === true &&
+        body.persistence_enabled === false
+      ) {
+        await admin.from("alerts").insert({
+          owner_id: before.owner_id,
+          device_id: deviceId,
+          kind: "agent",
+          title: `Persistence removed on ${before.name}`,
+          body:
+            body.persistence_detail ||
+            "Boot task / installed agent binary is no longer present. Unattended Connect after reboot may fail.",
+          unread: true,
+        });
+        await admin.from("activity_events").insert({
+          owner_id: before.owner_id,
+          device_id: deviceId,
+          kind: "agent",
+          title: "Persistence lost",
+          detail: body.persistence_detail || "Heartbeat probe reports persistence disabled",
         });
       }
     }

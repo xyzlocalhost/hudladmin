@@ -11,8 +11,101 @@ type InstallData = {
   downloadCount?: number;
   lastDownloadedAt?: string | null;
   downloadUrl: string;
+  downloadUrlRemote: string;
+  downloadUrlPortable: string;
   downloadUrlLite: string;
 };
+
+type Card = {
+  key: string;
+  title: string;
+  sub: string;
+  pill: string;
+  pillClass: "warn" | "safe" | "neutral";
+  cardClass: "warn" | "safe" | "";
+  bullets: string[];
+  limits: string[];
+  urlKey: keyof Pick<
+    InstallData,
+    "downloadUrl" | "downloadUrlRemote" | "downloadUrlPortable" | "downloadUrlLite"
+  >;
+};
+
+const CARDS: Card[] = [
+  {
+    key: "full",
+    title: "Full",
+    sub: "Admin on first run · RustDesk + persistence immediately",
+    pill: "Highest capability",
+    pillClass: "warn",
+    cardClass: "warn",
+    bullets: [
+      "Windows asks for Admin once when you run it.",
+      "Installs RustDesk and the boot task right away.",
+      "Best when you are at the laptop and want unattended Connect ready now.",
+    ],
+    limits: [
+      "Most likely to trip Defender / SmartScreen (Admin + remote + persist).",
+      "Someone must approve UAC on that machine once.",
+    ],
+    urlKey: "downloadUrl",
+  },
+  {
+    key: "remote",
+    title: "Remote",
+    sub: "No Admin at first · Enable from dashboard · Admin once for RustDesk + persistence",
+    pill: "On-request + persist",
+    pillClass: "neutral",
+    cardClass: "",
+    bullets: [
+      "First run: enroll + files only (no UAC yet).",
+      "When you Enable remote / Connect setup: Admin once.",
+      "That Admin approval installs RustDesk and persistence together.",
+      "After that, same unattended story as Full.",
+    ],
+    limits: [
+      "Until you enable remote, there is no screen share.",
+      "Someone must be at the laptop to approve UAC when you enable it.",
+    ],
+    urlKey: "downloadUrlRemote",
+  },
+  {
+    key: "portable",
+    title: "Portable",
+    sub: "No Admin at first · Enable from dashboard · Admin once for RustDesk only",
+    pill: "On-request, no persist",
+    pillClass: "safe",
+    cardClass: "safe",
+    bullets: [
+      "First run: enroll + files only.",
+      "When you enable remote: Admin once for RustDesk only.",
+      "Does not create the boot / persistence task.",
+      "Remote works while the agent is running; after reboot, start the agent again.",
+    ],
+    limits: [
+      "Not for leave-and-Connect-after-reboot without someone starting the agent.",
+      "Dashboard still shows real persistence = off (by design).",
+    ],
+    urlKey: "downloadUrlPortable",
+  },
+  {
+    key: "lite",
+    title: "Lite",
+    sub: "Files only · RustDesk install code stripped from the EXE",
+    pill: "Lowest AV heat",
+    pillClass: "safe",
+    cardClass: "safe",
+    bullets: [
+      "No UAC, no remote desktop.",
+      "Enroll, heartbeats, and file explorer only.",
+      "Built without RustDesk install modules (not just skipped at runtime).",
+    ],
+    limits: [
+      "Dashboard Enable remote is refused — download Remote/Portable/Full for screen share.",
+    ],
+    urlKey: "downloadUrlLite",
+  },
+];
 
 export default function InstallersPage() {
   const { fireToast } = useToast();
@@ -60,7 +153,7 @@ export default function InstallersPage() {
         <EmptyState
           icon="clock"
           title="Loading installers…"
-          body="Creating your personal Admin and Lite download links."
+          body="Creating your personal Full, Remote, Portable, and Lite links."
         />
       </section>
     );
@@ -87,9 +180,9 @@ export default function InstallersPage() {
         <p className="install-eyebrow">YOUR INSTALLERS</p>
         <h2 className="installer-hero-title">Pick the right installer</h2>
         <p className="team-lead">
-          Two builds, same account. Links below are <strong>yours only</strong> — stamped so
-          devices enroll under you (whether you are admin or not). Profile is baked into the EXE:
-          Lite never starts RustDesk.
+          Four builds, same account. Links below are <strong>yours only</strong> (stamped for your
+          enroll key). Profile is baked into each EXE — not guessed at runtime. Devices report{" "}
+          <strong>real persistence</strong> on each heartbeat (not assumed from setup).
         </p>
         <p className="installer-meta">
           Your key <code>{data.slug}</code>
@@ -102,141 +195,58 @@ export default function InstallersPage() {
         </p>
       </header>
 
-      <div className="install-grid console-install-grid">
-        <article className="install-card warn">
-          <div className="install-card-top">
-            <span className="install-pill warn">Higher detection risk</span>
-            <h2>Admin / Full</h2>
-            <p className="install-sub">Unattended remote desktop + survives reboot</p>
-          </div>
-          <ul>
-            <li>Windows shows <strong>UAC (Admin)</strong> once when you run it.</li>
-            <li>Installs/configures remote desktop (RustDesk) automatically.</li>
-            <li>Registers a boot task so the agent comes back after reboot.</li>
-            <li>
-              After this one setup on the laptop, you can <strong>Connect from anywhere</strong>
-              with nobody clicking at home.
-            </li>
-            <li>
-              More likely to be flagged as <strong>“virus / potentially unwanted”</strong> by
-              Defender/SmartScreen (Admin + silent remote + persistence). Heuristic noise — not
-              proof of malware. Prefer a signed build when you have a cert.
-            </li>
-          </ul>
-          <div className="install-limits">
-            <h3>Limits</h3>
-            <ul>
-              <li>Someone must approve UAC <em>on that laptop</em> once.</li>
-              <li>Unsigned builds may need “More info → Run anyway”.</li>
-              <li>Corporate PCs with hard AV policies may still block it.</li>
-            </ul>
-          </div>
-          <code className="install-url" title={data.downloadUrl}>
-            {data.downloadUrl}
-          </code>
-          <div className="installer-actions">
-            <button
-              type="button"
-              className="btn primary"
-              onClick={() => void copy("Admin link", data.downloadUrl)}
-            >
-              <Ic name="copy" sm /> Copy your Admin link
-            </button>
-            <a className="btn" href={data.downloadUrl}>
-              <Ic name="download" sm /> Download Admin
-            </a>
-          </div>
-        </article>
-
-        <article className="install-card safe">
-          <div className="install-card-top">
-            <span className="install-pill safe">Lower detection risk</span>
-            <h2>Lite</h2>
-            <p className="install-sub">Enroll + file explorer only — no Admin prompt</p>
-          </div>
-          <ul>
-            <li>
-              <strong>No UAC</strong> — runs as the normal user.
-            </li>
-            <li>Registers the device and keeps heartbeats / file tools working.</li>
-            <li>
-              <strong>Does not</strong> install RustDesk or a SYSTEM boot task (baked{" "}
-              <code>HUDL_AGENT_PROFILE=lite</code> — not guessed at runtime).
-            </li>
-            <li>Better when AV is noisy or you only need files for now.</li>
-          </ul>
-          <div className="install-limits">
-            <h3>Limits</h3>
-            <ul>
-              <li>No remote screen until you later run the <strong>Admin</strong> installer once.</li>
-              <li>Dashboard “Enable remote” refuses on Lite — by design.</li>
-              <li>After reboot, someone may need to start Lite again (no boot task).</li>
-              <li>Still not immune to Defender; just less “PUA-shaped” than Full.</li>
-            </ul>
-          </div>
-          <code className="install-url" title={data.downloadUrlLite}>
-            {data.downloadUrlLite}
-          </code>
-          <div className="installer-actions">
-            <button
-              type="button"
-              className="btn primary"
-              onClick={() => void copy("Lite link", data.downloadUrlLite)}
-            >
-              <Ic name="copy" sm /> Copy your Lite link
-            </button>
-            <a className="btn" href={data.downloadUrlLite}>
-              <Ic name="download" sm /> Download Lite
-            </a>
-          </div>
-        </article>
+      <div className="install-grid console-install-grid install-grid-4">
+        {CARDS.map((card) => {
+          const url = data[card.urlKey];
+          return (
+            <article key={card.key} className={`install-card ${card.cardClass}`.trim()}>
+              <div className="install-card-top">
+                <span className={`install-pill ${card.pillClass}`}>{card.pill}</span>
+                <h2>{card.title}</h2>
+                <p className="install-sub">{card.sub}</p>
+              </div>
+              <ul>
+                {card.bullets.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+              <div className="install-limits">
+                <h3>Limits</h3>
+                <ul>
+                  {card.limits.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </div>
+              <code className="install-url" title={url}>
+                {url}
+              </code>
+              <div className="installer-actions">
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => void copy(`${card.title} link`, url)}
+                >
+                  <Ic name="copy" sm /> Copy {card.title}
+                </button>
+                <a className="btn" href={url}>
+                  <Ic name="download" sm /> Download
+                </a>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       <div className="card installer-section">
         <div className="cardhead">
-          <h2>Away-from-home flow</h2>
-        </div>
-        <ol className="installer-steps">
-          <li>At the laptop: run <strong>Admin / Full</strong>, approve UAC, wait until remote is ready.</li>
-          <li>Leave the laptop on (or reboot — Full comes back via the boot task).</li>
-          <li>From outside: Hudl → Connect. No one needs to click at home.</li>
-        </ol>
-        <p className="team-lead" style={{ marginBottom: 0 }}>
-          Use <strong>Lite</strong> only when you accept “files now, remote later” and will run
-          Admin once before you need unattended screen share.
-        </p>
-      </div>
-
-      <div className="card installer-section">
-        <div className="cardhead">
-          <h2>Why two builds (not auto-detect)</h2>
+          <h2>Persistence on the dashboard</h2>
         </div>
         <p className="team-lead" style={{ marginBottom: 0 }}>
-          Profile is baked at build time (<code>HUDL_AGENT_PROFILE=full|lite</code>). We do{" "}
-          <strong>not</strong> guess “am I admin?” at runtime — that caused glitches and half-installed
-          remotes. Lite never starts RustDesk; Full always does the Admin path. Need remote later?
-          Run your Admin link on that same machine once.
+          Each heartbeat probes whether the boot task and installed binary are really there.
+          Device cards show <strong>Persistence on/off</strong>. If it disappears later, you get an
+          alert — we do not mark persistence just because remote setup succeeded.
         </p>
-      </div>
-
-      <div className="card installer-section">
-        <div className="cardhead">
-          <h2>SmartScreen / Defender</h2>
-        </div>
-        <ul className="installer-bullets">
-          <li>
-            Unsigned EXEs often show <strong>“Windows protected your PC”</strong> — More info → Run
-            anyway. Expected for new publishers, not confirmation of malware.
-          </li>
-          <li>
-            Defender may quarantine Full more often (Admin + remote + persistence look like PUA).
-            Lite is softer but not guaranteed clean on every AV.
-          </li>
-          <li>
-            A code-signing cert (when you have one) reduces SmartScreen friction; re-publish signed
-            binaries — your personal links stay the same.
-          </li>
-        </ul>
       </div>
     </section>
   );

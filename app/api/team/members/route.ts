@@ -24,6 +24,8 @@ function linksForSlug(slug: string) {
   const origin = appOrigin();
   return {
     downloadUrl: `${origin}/get/${slug}`,
+    downloadUrlRemote: `${origin}/get/${slug}?kind=remote`,
+    downloadUrlPortable: `${origin}/get/${slug}?kind=portable`,
     downloadUrlLite: `${origin}/get/${slug}?kind=lite`,
     installPageUrl: `${origin}/installers`,
   };

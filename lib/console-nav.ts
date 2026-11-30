@@ -6,7 +6,7 @@ export const titles: Record<string, [string, string]> = {
   session: ["Remote screen", "Control the selected machine — stream and files."],
   installers: [
     "Installers",
-    "Your Admin and Lite links, limits, and how to share them safely.",
+    "Your Full, Remote, Portable, and Lite links — with limits and AV notes.",
   ],
   team: ["Team", "Create teammate accounts and copy their one-file install links."],
   alerts: ["Alerts", "Missed check-ins, battery, disk, and session events."],

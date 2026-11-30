@@ -44,8 +44,8 @@ export default function OverviewPage() {
           {
             label: "Installers",
             icon: "download",
-            num: "2",
-            sub: "Admin + Lite links",
+            num: "4",
+            sub: "Full · Remote · Portable · Lite",
             href: "/installers",
           },
           {
