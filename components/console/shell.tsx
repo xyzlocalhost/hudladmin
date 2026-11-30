@@ -88,7 +88,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <div className="secure">
             <div className="shd"><Ic name="shield" sm />Owner workspace</div>
-            <p>Share your install link — laptops enroll under your account. Files work immediately; remote desktop installs when you Connect.</p>
+            <p>Share your install link — run once as Admin on the laptop, then Connect from anywhere unattended.</p>
           </div>
           <div className="profile">
             <div className="avatar">Y</div>

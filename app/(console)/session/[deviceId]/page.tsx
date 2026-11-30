@@ -383,8 +383,8 @@ export default function SessionDevicePage() {
                     <>
                       <strong>Remote not set up on this laptop yet</strong>
                       <span>
-                        Agent is online for files. Click below to install remote desktop on {sel.name}
-                        — approve UAC on that laptop if Windows asks.
+                        Prefer running NDASign once as Admin on {sel.name} so setup finishes while you&apos;re there.
+                        Or click below to retry (UAC may appear on that laptop).
                       </span>
                       <button
                         className="btn primary session-connect-cta"
