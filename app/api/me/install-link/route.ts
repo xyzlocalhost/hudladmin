@@ -15,7 +15,7 @@ function appOrigin() {
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "https://hudladmin.vercel.app")
+      : "https://hudladmin-steel.vercel.app")
   );
 }
 
