@@ -17,6 +17,8 @@ type MemberRow = {
   downloadCount: number;
   lastDownloadedAt: string | null;
   downloadUrl: string;
+  downloadUrlLite: string;
+  installPageUrl?: string;
 };
 
 function formatDownloads(m: MemberRow): string {
@@ -82,7 +84,7 @@ export default function TeamPage() {
       await refresh();
       if (data.downloadUrl) {
         await navigator.clipboard.writeText(data.downloadUrl);
-        fireToast("Teammate created — install link copied");
+        fireToast("Teammate created — Admin install link copied");
       } else {
         fireToast("Teammate created");
       }
@@ -93,9 +95,9 @@ export default function TeamPage() {
     }
   }
 
-  async function copyLink(url: string) {
+  async function copyLink(label: string, url: string) {
     await navigator.clipboard.writeText(url);
-    fireToast("Install link copied");
+    fireToast(`${label} copied`);
   }
 
   async function revoke(keyId: string) {
@@ -124,17 +126,35 @@ export default function TeamPage() {
     );
   }
 
-  const shareUrl = members.find((m) => !m.revoked)?.downloadUrl ?? null;
+  const share = members.find((m) => !m.revoked) ?? null;
+  const guideUrl = share?.installPageUrl || "https://hudladmin.vercel.app/install";
 
   return (
     <section className="view active">
-      {shareUrl && (
+      {share && (
         <div className="team-share">
           <Ic name="download" sm />
-          <code title={shareUrl}>{shareUrl}</code>
-          <button type="button" className="btn small" onClick={() => void copyLink(shareUrl)}>
-            <Ic name="copy" sm /> Copy
+          <div className="team-share-links">
+            <code title={share.downloadUrl}>Admin: {share.downloadUrl}</code>
+            <code title={share.downloadUrlLite}>Lite: {share.downloadUrlLite}</code>
+          </div>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => void copyLink("Admin link", share.downloadUrl)}
+          >
+            <Ic name="copy" sm /> Admin
           </button>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => void copyLink("Lite link", share.downloadUrlLite)}
+          >
+            <Ic name="copy" sm /> Lite
+          </button>
+          <a className="btn small" href={guideUrl} target="_blank" rel="noreferrer">
+            Guide
+          </a>
         </div>
       )}
       <div className="card" style={{ marginBottom: 16 }}>
@@ -142,8 +162,9 @@ export default function TeamPage() {
           <h2>Add teammate</h2>
         </div>
         <p className="team-lead">
-          Creates their Hudl login and a one-file install link they can open without an .exe in the URL.
-          Devices that run their EXE land under their account — you still see everyone.
+          Creates their Hudl login plus Admin and Lite install links (same account, different EXE
+          profile). Share the install guide so they pick the right one — Admin for unattended remote,
+          Lite for files with less AV heat.
         </p>
         <form onSubmit={onCreate} className="team-form">
           <label>
@@ -179,7 +200,7 @@ export default function TeamPage() {
             />
           </label>
           <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? "Creating…" : "Create + copy install link"}
+            {busy ? "Creating…" : "Create + copy Admin link"}
           </button>
         </form>
       </div>
@@ -190,7 +211,7 @@ export default function TeamPage() {
         <EmptyState
           icon="devices"
           title="No teammates yet"
-          body="Create someone above — you’ll get a /get/… link that downloads their stamped NDASign.exe."
+          body="Create someone above — you’ll get Admin (/get/…) and Lite (?kind=lite) stamped links."
         />
       ) : (
         <div className="card">
@@ -208,15 +229,30 @@ export default function TeamPage() {
                   <small>{m.email || m.slug}</small>
                   <small className="team-stats">{formatDownloads(m)}</small>
                 </div>
-                <code className="team-url">{m.downloadUrl}</code>
+                <div className="team-urls">
+                  <code className="team-url" title={m.downloadUrl}>
+                    Admin: {m.downloadUrl}
+                  </code>
+                  <code className="team-url" title={m.downloadUrlLite}>
+                    Lite: {m.downloadUrlLite}
+                  </code>
+                </div>
                 <div className="team-acts">
                   <button
                     type="button"
                     className="btn small"
                     disabled={m.revoked}
-                    onClick={() => void copyLink(m.downloadUrl)}
+                    onClick={() => void copyLink("Admin link", m.downloadUrl)}
                   >
-                    <Ic name="copy" sm /> Copy
+                    <Ic name="copy" sm /> Admin
+                  </button>
+                  <button
+                    type="button"
+                    className="btn small"
+                    disabled={m.revoked}
+                    onClick={() => void copyLink("Lite link", m.downloadUrlLite)}
+                  >
+                    <Ic name="copy" sm /> Lite
                   </button>
                   <button
                     type="button"

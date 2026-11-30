@@ -1,31 +1,46 @@
 import { NextResponse } from "next/server";
 import {
   createReleaseSignedUrl,
+  downloadNameFor,
   ensureStampedTenantExe,
+  parseReleaseKind,
+  type AgentReleaseKind,
 } from "@/lib/agent-release";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/** Stamping may download/upload ~10MB master EXE once per publish. */
 export const maxDuration = 60;
 
 type Ctx = { params: Promise<{ slug: string }> };
 
+function resolveKind(slug: string, req: Request): { slug: string; kind: AgentReleaseKind } {
+  const url = new URL(req.url);
+  const q = parseReleaseKind(url.searchParams.get("kind") || url.searchParams.get("v"));
+  // Support /get/bob/lite style via trailing segment encoded in slug when rewritten — also ?kind=lite
+  if (slug.endsWith("-lite")) {
+    return { slug: slug.replace(/-lite$/, ""), kind: "lite" };
+  }
+  return { slug, kind: q };
+}
+
 /**
  * Personalized one-file download.
- * Share: https://hudladmin.vercel.app/get/<slug>
- * Stamps HUDL_ENROLL_V1:<secret> onto master NDASign.exe (PE overlay).
+ * Full:  /get/<slug>
+ * Lite:  /get/<slug>?kind=lite   or   /get/<slug>-lite
  */
-export async function GET(_req: Request, ctx: Ctx) {
+export async function GET(req: Request, ctx: Ctx) {
   try {
     if (!isSupabaseConfigured()) {
       return NextResponse.json({ error: "Not configured" }, { status: 503 });
     }
 
     const { slug: raw } = await ctx.params;
-    const slug = (raw ?? "").trim().toLowerCase();
+    const parsed = resolveKind((raw ?? "").trim().toLowerCase(), req);
+    const slug = parsed.slug;
+    const kind = parsed.kind;
+
     if (!slug || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) {
       return NextResponse.json({ error: "Invalid link" }, { status: 400 });
     }
@@ -42,10 +57,13 @@ export async function GET(_req: Request, ctx: Ctx) {
       return NextResponse.json({ error: "Unknown or revoked install link" }, { status: 404 });
     }
 
-    const objectPath = await ensureStampedTenantExe(admin, slug, key.secret);
-    const signedUrl = await createReleaseSignedUrl(admin, objectPath);
+    const objectPath = await ensureStampedTenantExe(admin, slug, key.secret, kind);
+    const signedUrl = await createReleaseSignedUrl(
+      admin,
+      objectPath,
+      downloadNameFor(kind),
+    );
 
-    // Count successful hand-offs (valid slug + stamped EXE ready).
     const { error: bumpErr } = await admin.rpc("bump_enroll_download", { p_slug: slug });
     if (bumpErr) {
       console.warn("[get/slug] bump download count failed", bumpErr.message);

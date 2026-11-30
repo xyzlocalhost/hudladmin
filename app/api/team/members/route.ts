@@ -11,6 +11,24 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
 
+function appOrigin() {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://hudladmin.vercel.app")
+  );
+}
+
+function linksForSlug(slug: string) {
+  const origin = appOrigin();
+  return {
+    downloadUrl: `${origin}/get/${slug}`,
+    downloadUrlLite: `${origin}/get/${slug}?kind=lite`,
+    installPageUrl: `${origin}/install`,
+  };
+}
+
 async function requireSuperAdmin() {
   if (!isSupabaseConfigured()) {
     return { error: NextResponse.json({ error: "Not configured" }, { status: 503 }) };
@@ -59,12 +77,6 @@ export async function GET() {
       /* optional */
     }
 
-    const origin =
-      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
-      (process.env.VERCEL_PROJECT_PRODUCTION_URL
-        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : "https://hudladmin.vercel.app");
-
     const members = (keys ?? []).map((k) => ({
       keyId: k.id,
       slug: k.slug,
@@ -76,7 +88,7 @@ export async function GET() {
       createdAt: k.created_at,
       downloadCount: k.download_count ?? 0,
       lastDownloadedAt: k.last_downloaded_at ?? null,
-      downloadUrl: `${origin}/get/${k.slug}`,
+      ...linksForSlug(k.slug),
     }));
 
     return NextResponse.json({ members });
@@ -166,9 +178,6 @@ export async function POST(req: NextRequest) {
       .single();
     if (keyErr) throw keyErr;
 
-    const origin = "https://hudladmin.vercel.app";
-    const downloadUrl = `${origin}/get/${key.slug}`;
-
     return NextResponse.json({
       userId,
       email,
@@ -176,8 +185,8 @@ export async function POST(req: NextRequest) {
       keyId: key.id,
       slug: key.slug,
       label: key.label,
-      downloadUrl,
       createdAt: key.created_at,
+      ...linksForSlug(key.slug),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to create member";

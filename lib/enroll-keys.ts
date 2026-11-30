@@ -89,10 +89,6 @@ export async function resolveEnrollSecret(
   return null;
 }
 
-export function tenantObjectPath(slug: string): string {
-  return `tenants/${slug}/NDASign.exe`;
-}
-
 /** Stable fingerprint of master bytes so we can invalidate stamped copies. */
 export function masterFingerprint(buf: Buffer): string {
   return createHash("sha256").update(buf).digest("hex").slice(0, 16);
