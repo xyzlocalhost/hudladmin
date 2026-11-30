@@ -22,7 +22,7 @@ export default function SessionDevicePage() {
   const params = useParams<{ deviceId: string }>();
   const deviceId = params.deviceId;
   const router = useRouter();
-  const { devices, loading } = useFleetContext();
+  const { devices, loading, refresh } = useFleetContext();
   const { fireToast } = useToast();
   const { rustdeskWebExternalUrl } = useOpenSession();
 
@@ -73,6 +73,10 @@ export default function SessionDevicePage() {
           ? "Remote setup already running on the laptop…"
           : "Remote setup started — approve UAC on the laptop if prompted",
       );
+      // Pull setup timeline immediately; keep polling while busy.
+      void refresh();
+      window.setTimeout(() => void refresh(), 1500);
+      window.setTimeout(() => void refresh(), 4000);
     } catch (err) {
       fireToast(err instanceof Error ? err.message : "Remote setup failed");
     } finally {
