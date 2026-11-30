@@ -1,0 +1,114 @@
+import { NextResponse } from "next/server";
+import {
+  hashEnrollSecret,
+  newEnrollSecret,
+  uniqueEnrollSlug,
+} from "@/lib/enroll-keys";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+export const runtime = "nodejs";
+
+function appOrigin() {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://hudladmin.vercel.app")
+  );
+}
+
+/** Current user's personalized install URL (creates an enroll key if needed). */
+export async function GET() {
+  try {
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ error: "Not configured" }, { status: 503 });
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const admin = createAdminClient();
+    const { data: existing } = await admin
+      .from("enroll_keys")
+      .select("id, slug, label, download_count, last_downloaded_at, revoked_at")
+      .eq("owner_user_id", user.id)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (existing?.slug) {
+      return NextResponse.json({
+        slug: existing.slug,
+        label: existing.label,
+        downloadUrl: `${appOrigin()}/get/${existing.slug}`,
+        downloadCount: existing.download_count ?? 0,
+        lastDownloadedAt: existing.last_downloaded_at,
+        masterUrl: `${appOrigin()}/get`,
+      });
+    }
+
+    const { data: org } = await admin
+      .from("organizations")
+      .select("id")
+      .eq("slug", "hudl")
+      .maybeSingle();
+    if (!org?.id) {
+      return NextResponse.json({ error: "Default org missing" }, { status: 500 });
+    }
+
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const label =
+      profile?.display_name ||
+      user.email?.split("@")[0] ||
+      "install";
+    const secret = newEnrollSecret();
+    const slug = await uniqueEnrollSlug(admin, label);
+
+    await admin.from("org_members").upsert({
+      org_id: org.id,
+      user_id: user.id,
+      role: "member",
+    });
+
+    const { data: key, error } = await admin
+      .from("enroll_keys")
+      .insert({
+        org_id: org.id,
+        owner_user_id: user.id,
+        slug,
+        label,
+        secret,
+        secret_hash: hashEnrollSecret(secret),
+      })
+      .select("id, slug, label")
+      .single();
+    if (error) throw error;
+
+    return NextResponse.json({
+      slug: key.slug,
+      label: key.label,
+      downloadUrl: `${appOrigin()}/get/${key.slug}`,
+      downloadCount: 0,
+      lastDownloadedAt: null,
+      masterUrl: `${appOrigin()}/get`,
+      created: true,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Install link failed";
+    console.error("[me/install-link]", err);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

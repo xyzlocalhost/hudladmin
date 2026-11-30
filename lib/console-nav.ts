@@ -6,7 +6,6 @@ export const titles: Record<string, [string, string]> = {
   session: ["Remote screen", "Control the selected machine — stream and files."],
   team: ["Team", "Create teammate accounts and copy their one-file install links."],
   alerts: ["Alerts", "Missed check-ins, battery, disk, sessions, and vault events."],
-  vault: ["Credential vault", "Coming soon — device-scoped logins and secrets."],
   activity: ["Activity logs", "Sessions, agent signals, files, and vault access."],
 };
 
@@ -14,11 +13,12 @@ export const navItems = [
   { id: "overview", label: "Overview", icon: "overview", href: "/" },
   { id: "devices", label: "My devices", icon: "devices", href: "/devices" },
   { id: "session", label: "Remote screen", icon: "monitor", href: "/session" },
-  { id: "team", label: "Team", icon: "users", href: "/team" },
-  { id: "vault", label: "Credential vault", icon: "vault", href: "/vault" },
+  { id: "team", label: "Team", icon: "users", href: "/team", adminOnly: true },
   { id: "alerts", label: "Alerts", icon: "bell", href: "/alerts" },
   { id: "activity", label: "Activity logs", icon: "activity", href: "/activity" },
 ] as const;
+
+export type NavItem = (typeof navItems)[number];
 
 export const streamModes = ["Auto", "High", "Medium", "Low"] as const;
 export const VAULT_PAGE = 12;
@@ -34,8 +34,11 @@ export function navIdFromPath(pathname: string): string {
   if (pathname.startsWith("/session")) return "session";
   if (pathname.startsWith("/devices")) return "devices";
   if (pathname.startsWith("/team")) return "team";
-  if (pathname.startsWith("/vault")) return "vault";
   if (pathname.startsWith("/alerts")) return "alerts";
   if (pathname.startsWith("/activity")) return "activity";
   return "overview";
+}
+
+export function visibleNavItems(superAdmin: boolean): NavItem[] {
+  return navItems.filter((n) => !("adminOnly" in n && n.adminOnly) || superAdmin);
 }
