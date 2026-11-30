@@ -8,47 +8,27 @@ import { useToast } from "@/components/console/toast-context";
 import { Ic, icons } from "@/components/ui/icons";
 import { navIdFromPath, titles, visibleNavItems } from "@/lib/console-nav";
 
-type InstallLinks = {
-  installPageUrl: string;
-  downloadUrl: string;
-  downloadUrlLite: string;
-};
-
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const navId = navIdFromPath(pathname);
   const [t0, t1] = titles[navId] ?? titles.overview;
   const { devices, alerts, source, loading } = useFleetContext();
-  const { toast, fireToast } = useToast();
+  const { toast } = useToast();
   const unreadAlerts = alerts.filter((a) => a.unread).length;
 
   const [superAdmin, setSuperAdmin] = useState(false);
-  const [links, setLinks] = useState<InstallLinks | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const [accessRes, linkRes] = await Promise.all([
-          fetch("/api/me/access"),
-          fetch("/api/me/install-link"),
-        ]);
+        const accessRes = await fetch("/api/me/access");
         if (accessRes.ok) {
           const access = await accessRes.json();
           if (!cancelled) setSuperAdmin(Boolean(access.superAdmin));
           if (access.superAdmin === false && pathname.startsWith("/team")) {
             router.replace("/devices");
-          }
-        }
-        if (linkRes.ok) {
-          const link = await linkRes.json();
-          if (!cancelled && link.downloadUrl) {
-            setLinks({
-              installPageUrl: link.installPageUrl,
-              downloadUrl: link.downloadUrl,
-              downloadUrlLite: link.downloadUrlLite,
-            });
           }
         }
       } catch {
@@ -61,15 +41,6 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [pathname, router]);
 
   const nav = visibleNavItems(superAdmin);
-
-  async function copyText(label: string, value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      fireToast(`${label} copied`);
-    } catch {
-      fireToast(value);
-    }
-  }
 
   return (
     <div className="app">
@@ -88,25 +59,9 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebottom">
-          {links && (
-            <div className="secure install-link-box">
-              <div className="shd"><Ic name="download" sm />Installers</div>
-              <p className="install-link-url" title={links.downloadUrl}>Admin: {links.downloadUrl}</p>
-              <p className="install-link-url" title={links.downloadUrlLite}>Lite: {links.downloadUrlLite}</p>
-              <button type="button" className="btn small" onClick={() => void copyText("Admin link", links.downloadUrl)}>
-                <Ic name="copy" sm /> Copy Admin
-              </button>
-              <button type="button" className="btn small" onClick={() => void copyText("Lite link", links.downloadUrlLite)}>
-                <Ic name="copy" sm /> Copy Lite
-              </button>
-              <a className="btn small" href={links.installPageUrl} target="_blank" rel="noreferrer">
-                Open install guide
-              </a>
-            </div>
-          )}
           <div className="secure">
             <div className="shd"><Ic name="shield" sm />Owner workspace</div>
-            <p>Admin build = unattended remote. Lite = files only, less AV heat. Read the install guide before sharing.</p>
+            <p>Installers live on their own page — Admin for unattended remote, Lite for files.</p>
           </div>
           <div className="profile">
             <div className="avatar">Y</div>
@@ -123,19 +78,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <p>{t1}</p>
           </div>
           <div className="actions">
-            {links && (
-              <>
-                <a className="btn small" href={links.installPageUrl} target="_blank" rel="noreferrer">
-                  Install guide
-                </a>
-                <button type="button" className="btn small" onClick={() => void copyText("Admin link", links.downloadUrl)}>
-                  <Ic name="copy" sm /> Admin
-                </button>
-                <button type="button" className="btn small" onClick={() => void copyText("Lite link", links.downloadUrlLite)}>
-                  <Ic name="copy" sm /> Lite
-                </button>
-              </>
-            )}
             <span className={`chip ${source === "live" ? "ok" : "neutral"} livechip`}>
               {loading ? "Syncing…" : source === "live" ? "Live heartbeats" : "Mock fleet"}
             </span>
