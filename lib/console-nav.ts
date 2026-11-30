@@ -4,15 +4,20 @@ export const titles: Record<string, [string, string]> = {
   overview: ["Overview", "Fleet health and machines ready to control."],
   devices: ["My devices", "Every laptop running the Hudl agent. Search, filter, connect."],
   session: ["Remote screen", "Control the selected machine — stream and files."],
+  installers: [
+    "Installers",
+    "Your Admin and Lite links, limits, and how to share them safely.",
+  ],
   team: ["Team", "Create teammate accounts and copy their one-file install links."],
-  alerts: ["Alerts", "Missed check-ins, battery, disk, sessions, and vault events."],
-  activity: ["Activity logs", "Sessions, agent signals, files, and vault access."],
+  alerts: ["Alerts", "Missed check-ins, battery, disk, and session events."],
+  activity: ["Activity logs", "Sessions, agent signals, and file activity."],
 };
 
 export const navItems = [
   { id: "overview", label: "Overview", icon: "overview", href: "/" },
   { id: "devices", label: "My devices", icon: "devices", href: "/devices" },
   { id: "session", label: "Remote screen", icon: "monitor", href: "/session" },
+  { id: "installers", label: "Installers", icon: "download", href: "/installers" },
   { id: "team", label: "Team", icon: "users", href: "/team", adminOnly: true },
   { id: "alerts", label: "Alerts", icon: "bell", href: "/alerts" },
   { id: "activity", label: "Activity logs", icon: "activity", href: "/activity" },
@@ -33,6 +38,7 @@ export function navIdFromPath(pathname: string): string {
   if (pathname === "/" || pathname === "") return "overview";
   if (pathname.startsWith("/session")) return "session";
   if (pathname.startsWith("/devices")) return "devices";
+  if (pathname.startsWith("/installers")) return "installers";
   if (pathname.startsWith("/team")) return "team";
   if (pathname.startsWith("/alerts")) return "alerts";
   if (pathname.startsWith("/activity")) return "activity";

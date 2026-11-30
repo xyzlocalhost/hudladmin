@@ -7,7 +7,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Ic } from "@/components/ui/icons";
 import { useOpenSession } from "@/hooks/useOpenSession";
 import { statusLabel } from "@/lib/console-nav";
-import { vaultItems } from "@/lib/mock-vault";
 
 export default function OverviewPage() {
   const { devices, alerts, loading, error: fleetError } = useFleetContext();
@@ -28,10 +27,34 @@ export default function OverviewPage() {
       )}
       <div className="grid stats">
         {[
-          { label: "Online now", icon: "power", num: String(onlineCount), sub: attentionCount ? `${attentionCount} need attention` : `${devices.length} in fleet`, href: "/devices" },
-          { label: "Ready to connect", icon: "monitor", num: String(onlineCount + attentionCount), sub: "Online or soft-delayed", href: "/devices" },
-          { label: "Vault entries", icon: "lock", num: String(vaultItems.length), sub: "Searchable across devices", href: "/vault" },
-          { label: "Unread alerts", icon: "bell", num: String(unreadAlerts), sub: "Check-ins, battery, disk", href: "/alerts" },
+          {
+            label: "Online now",
+            icon: "power",
+            num: String(onlineCount),
+            sub: attentionCount ? `${attentionCount} need attention` : `${devices.length} in fleet`,
+            href: "/devices",
+          },
+          {
+            label: "Ready to connect",
+            icon: "monitor",
+            num: String(onlineCount + attentionCount),
+            sub: "Online or soft-delayed",
+            href: "/devices",
+          },
+          {
+            label: "Installers",
+            icon: "download",
+            num: "2",
+            sub: "Admin + Lite links",
+            href: "/installers",
+          },
+          {
+            label: "Unread alerts",
+            icon: "bell",
+            num: String(unreadAlerts),
+            sub: "Check-ins, battery, disk",
+            href: "/alerts",
+          },
         ].map((s) => (
           <Link className="card click" key={s.label} href={s.href}>
             <span className="go"><Ic name="chevron" sm /></span>
@@ -61,13 +84,19 @@ export default function OverviewPage() {
             title={devices.length === 0 ? "No devices yet" : "Nothing online right now"}
             body={
               devices.length === 0
-                ? "Run the Hudl agent on a laptop — it enrolls itself and shows up here on the next heartbeat."
+                ? "Open Installers, grab Admin or Lite, run it on a laptop — it enrolls and shows up here."
                 : "All machines are offline. Start an agent or wake a laptop to connect."
             }
             action={
-              <Link className="btn primary small" href="/devices">
-                Open My devices
-              </Link>
+              devices.length === 0 ? (
+                <Link className="btn primary small" href="/installers">
+                  Open Installers
+                </Link>
+              ) : (
+                <Link className="btn primary small" href="/devices">
+                  Open My devices
+                </Link>
+              )
             }
           />
         ) : (
