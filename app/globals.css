@@ -814,13 +814,18 @@ main::-webkit-scrollbar-thumb:hover, .sidebar::-webkit-scrollbar-thumb:hover, .e
 }
 
 .console-install-grid{margin:18px 0 0}
-.installer-intro{margin-bottom:0}
+.installer-hero{margin-bottom:4px}
+.installer-hero-title{margin:6px 0 10px;font-size:clamp(22px,2.4vw,28px);letter-spacing:-.02em}
 .installer-meta{margin:0;font-size:12px;color:var(--muted2)}
 .installer-meta code{font-size:11px}
 .installer-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .installer-actions .btn{justify-content:center}
+.installer-section{margin-top:18px}
 .installer-steps{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.55}
 .installer-steps li{margin:8px 0}
+.installer-bullets{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.55}
+.installer-bullets li{margin:8px 0}
+.installer-bullets code,.installer-section code{font-size:12px;background:#17140F;border:1px solid var(--line);padding:2px 6px;border-radius:6px}
 .team-lead{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.45}
 .team-share-links{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
 .team-urls{display:flex;flex-direction:column;gap:4px;min-width:0}

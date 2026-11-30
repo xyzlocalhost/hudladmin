@@ -61,7 +61,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="sidebottom">
           <div className="secure">
             <div className="shd"><Ic name="shield" sm />Owner workspace</div>
-            <p>Installers live on their own page — Admin for unattended remote, Lite for files.</p>
+            <p>Open Installers for your personal Admin and Lite download links.</p>
           </div>
           <div className="profile">
             <div className="avatar">Y</div>
