@@ -2,13 +2,38 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   masterFingerprint,
   stampExeTrailer,
-  tenantObjectPath,
 } from "@/lib/enroll-keys";
 
 export const RELEASE_BUCKET = "agent-releases";
-export const MASTER_OBJECT_PATH = "latest/NDASign.exe";
-export const MASTER_FP_PATH = "latest/.master-fp";
-export const DOWNLOAD_NAME = "NDASign.exe";
+
+export type AgentReleaseKind = "full" | "lite";
+
+const RELEASE: Record<
+  AgentReleaseKind,
+  { master: string; fp: string; downloadName: string; tenantFile: string }
+> = {
+  full: {
+    master: "latest/NDASign.exe",
+    fp: "latest/.master-fp",
+    downloadName: "NDASign.exe",
+    tenantFile: "NDASign.exe",
+  },
+  lite: {
+    master: "latest/NDASign-lite.exe",
+    fp: "latest/.master-fp-lite",
+    downloadName: "NDASign-lite.exe",
+    tenantFile: "NDASign-lite.exe",
+  },
+};
+
+export function parseReleaseKind(raw: string | null | undefined): AgentReleaseKind {
+  const v = (raw || "full").trim().toLowerCase();
+  return v === "lite" ? "lite" : "full";
+}
+
+export function tenantObjectPath(slug: string, kind: AgentReleaseKind = "full"): string {
+  return `tenants/${slug}/${RELEASE[kind].tenantFile}`;
+}
 
 async function readTextObject(admin: SupabaseClient, path: string): Promise<string | null> {
   const { data, error } = await admin.storage.from(RELEASE_BUCKET).download(path);
@@ -16,36 +41,40 @@ async function readTextObject(admin: SupabaseClient, path: string): Promise<stri
   return (await data.text()).trim();
 }
 
-export async function downloadMasterExe(admin: SupabaseClient): Promise<Buffer> {
-  const { data, error } = await admin.storage
-    .from(RELEASE_BUCKET)
-    .download(MASTER_OBJECT_PATH);
+export async function downloadMasterExe(
+  admin: SupabaseClient,
+  kind: AgentReleaseKind = "full",
+): Promise<Buffer> {
+  const objectPath = RELEASE[kind].master;
+  const { data, error } = await admin.storage.from(RELEASE_BUCKET).download(objectPath);
   if (error || !data) {
-    throw new Error(error?.message || "Master NDASign.exe not published yet");
+    throw new Error(error?.message || `Master ${objectPath} not published yet`);
   }
   return Buffer.from(await data.arrayBuffer());
 }
 
 /**
- * Ensure a stamped tenant EXE exists in Storage for this slug+secret.
+ * Ensure a stamped tenant EXE exists in Storage for this slug+secret+kind.
  * Returns the storage object path to redirect/download.
  */
 export async function ensureStampedTenantExe(
   admin: SupabaseClient,
   slug: string,
   secret: string,
+  kind: AgentReleaseKind = "full",
 ): Promise<string> {
-  const path = tenantObjectPath(slug);
-  const metaPath = `tenants/${slug}/.master-fp`;
+  const meta = RELEASE[kind];
+  const path = tenantObjectPath(slug, kind);
+  const metaPath = `tenants/${slug}/.master-fp-${kind}`;
 
-  const publishedFp = await readTextObject(admin, MASTER_FP_PATH);
+  const publishedFp = await readTextObject(admin, meta.fp);
   const tenantFp = await readTextObject(admin, metaPath);
 
   if (publishedFp && tenantFp && publishedFp === tenantFp) {
     return path;
   }
 
-  const master = await downloadMasterExe(admin);
+  const master = await downloadMasterExe(admin, kind);
   const fp = masterFingerprint(master);
   const stamped = stampExeTrailer(master, secret);
 
@@ -60,9 +89,8 @@ export async function ensureStampedTenantExe(
     upsert: true,
   });
 
-  // Keep latest fingerprint in sync if publish script skipped it.
   if (publishedFp !== fp) {
-    await admin.storage.from(RELEASE_BUCKET).upload(MASTER_FP_PATH, fp, {
+    await admin.storage.from(RELEASE_BUCKET).upload(meta.fp, fp, {
       contentType: "text/plain",
       upsert: true,
     });
@@ -74,13 +102,22 @@ export async function ensureStampedTenantExe(
 export async function createReleaseSignedUrl(
   admin: SupabaseClient,
   objectPath: string,
+  downloadName: string,
   expiresIn = 3600,
 ) {
   const { data, error } = await admin.storage
     .from(RELEASE_BUCKET)
-    .createSignedUrl(objectPath, expiresIn, { download: DOWNLOAD_NAME });
+    .createSignedUrl(objectPath, expiresIn, { download: downloadName });
   if (error || !data?.signedUrl) {
     throw new Error(error?.message || "Could not sign download URL");
   }
   return data.signedUrl;
+}
+
+export function downloadNameFor(kind: AgentReleaseKind): string {
+  return RELEASE[kind].downloadName;
+}
+
+export function masterObjectPath(kind: AgentReleaseKind): string {
+  return RELEASE[kind].master;
 }

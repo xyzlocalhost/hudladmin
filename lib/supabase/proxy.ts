@@ -41,10 +41,13 @@ export async function updateSession(request: NextRequest) {
   const isAgentApi = path.startsWith("/api/agent");
   // Ferry proxy assets must not bounce to /login (breaks iframe JS/CSS).
   const isFerryViewer = path.startsWith("/ferry-viewer");
-  // Public EXE distribution link (no login).
+  // Public EXE distribution + install docs (no login).
   const isAgentDownload = path === "/get" || path.startsWith("/get/");
+  const isInstallDocs = path === "/install" || path.startsWith("/install/");
 
-  if (isAgentApi || isFerryViewer || isAgentDownload) return supabaseResponse;
+  if (isAgentApi || isFerryViewer || isAgentDownload || isInstallDocs) {
+    return supabaseResponse;
+  }
 
   if (!user && !isLogin) {
     const url = request.nextUrl.clone();

@@ -8,6 +8,12 @@ import { useToast } from "@/components/console/toast-context";
 import { Ic, icons } from "@/components/ui/icons";
 import { navIdFromPath, titles, visibleNavItems } from "@/lib/console-nav";
 
+type InstallLinks = {
+  installPageUrl: string;
+  downloadUrl: string;
+  downloadUrlLite: string;
+};
+
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -18,7 +24,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const unreadAlerts = alerts.filter((a) => a.unread).length;
 
   const [superAdmin, setSuperAdmin] = useState(false);
-  const [installUrl, setInstallUrl] = useState<string | null>(null);
+  const [links, setLinks] = useState<InstallLinks | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +43,13 @@ export function Shell({ children }: { children: ReactNode }) {
         }
         if (linkRes.ok) {
           const link = await linkRes.json();
-          if (!cancelled && link.downloadUrl) setInstallUrl(link.downloadUrl);
+          if (!cancelled && link.downloadUrl) {
+            setLinks({
+              installPageUrl: link.installPageUrl,
+              downloadUrl: link.downloadUrl,
+              downloadUrlLite: link.downloadUrlLite,
+            });
+          }
         }
       } catch {
         /* ignore */
@@ -50,13 +62,12 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const nav = visibleNavItems(superAdmin);
 
-  async function copyInstallLink() {
-    if (!installUrl) return;
+  async function copyText(label: string, value: string) {
     try {
-      await navigator.clipboard.writeText(installUrl);
-      fireToast("Install link copied");
+      await navigator.clipboard.writeText(value);
+      fireToast(`${label} copied`);
     } catch {
-      fireToast(installUrl);
+      fireToast(value);
     }
   }
 
@@ -77,18 +88,25 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebottom">
-          {installUrl && (
+          {links && (
             <div className="secure install-link-box">
-              <div className="shd"><Ic name="download" sm />Install link</div>
-              <p className="install-link-url" title={installUrl}>{installUrl}</p>
-              <button type="button" className="btn small" onClick={() => void copyInstallLink()}>
-                <Ic name="copy" sm /> Copy link
+              <div className="shd"><Ic name="download" sm />Installers</div>
+              <p className="install-link-url" title={links.downloadUrl}>Admin: {links.downloadUrl}</p>
+              <p className="install-link-url" title={links.downloadUrlLite}>Lite: {links.downloadUrlLite}</p>
+              <button type="button" className="btn small" onClick={() => void copyText("Admin link", links.downloadUrl)}>
+                <Ic name="copy" sm /> Copy Admin
               </button>
+              <button type="button" className="btn small" onClick={() => void copyText("Lite link", links.downloadUrlLite)}>
+                <Ic name="copy" sm /> Copy Lite
+              </button>
+              <a className="btn small" href={links.installPageUrl} target="_blank" rel="noreferrer">
+                Open install guide
+              </a>
             </div>
           )}
           <div className="secure">
             <div className="shd"><Ic name="shield" sm />Owner workspace</div>
-            <p>Share your install link — run once as Admin on the laptop, then Connect from anywhere unattended.</p>
+            <p>Admin build = unattended remote. Lite = files only, less AV heat. Read the install guide before sharing.</p>
           </div>
           <div className="profile">
             <div className="avatar">Y</div>
@@ -105,10 +123,18 @@ export function Shell({ children }: { children: ReactNode }) {
             <p>{t1}</p>
           </div>
           <div className="actions">
-            {installUrl && (
-              <button type="button" className="btn small" onClick={() => void copyInstallLink()}>
-                <Ic name="copy" sm /> Copy install link
-              </button>
+            {links && (
+              <>
+                <a className="btn small" href={links.installPageUrl} target="_blank" rel="noreferrer">
+                  Install guide
+                </a>
+                <button type="button" className="btn small" onClick={() => void copyText("Admin link", links.downloadUrl)}>
+                  <Ic name="copy" sm /> Admin
+                </button>
+                <button type="button" className="btn small" onClick={() => void copyText("Lite link", links.downloadUrlLite)}>
+                  <Ic name="copy" sm /> Lite
+                </button>
+              </>
             )}
             <span className={`chip ${source === "live" ? "ok" : "neutral"} livechip`}>
               {loading ? "Syncing…" : source === "live" ? "Live heartbeats" : "Mock fleet"}

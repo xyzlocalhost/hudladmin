@@ -19,7 +19,18 @@ function appOrigin() {
   );
 }
 
-/** Current user's personalized install URL (creates an enroll key if needed). */
+function linksForSlug(slug: string) {
+  const origin = appOrigin();
+  return {
+    installPageUrl: `${origin}/install`,
+    downloadUrl: `${origin}/get/${slug}`,
+    downloadUrlLite: `${origin}/get/${slug}?kind=lite`,
+    masterUrl: `${origin}/get`,
+    masterUrlLite: `${origin}/get/lite`,
+  };
+}
+
+/** Current user's personalized install URLs (creates an enroll key if needed). */
 export async function GET() {
   try {
     if (!isSupabaseConfigured()) {
@@ -48,10 +59,9 @@ export async function GET() {
       return NextResponse.json({
         slug: existing.slug,
         label: existing.label,
-        downloadUrl: `${appOrigin()}/get/${existing.slug}`,
         downloadCount: existing.download_count ?? 0,
         lastDownloadedAt: existing.last_downloaded_at,
-        masterUrl: `${appOrigin()}/get`,
+        ...linksForSlug(existing.slug),
       });
     }
 
@@ -100,11 +110,10 @@ export async function GET() {
     return NextResponse.json({
       slug: key.slug,
       label: key.label,
-      downloadUrl: `${appOrigin()}/get/${key.slug}`,
       downloadCount: 0,
       lastDownloadedAt: null,
-      masterUrl: `${appOrigin()}/get`,
       created: true,
+      ...linksForSlug(key.slug),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Install link failed";
