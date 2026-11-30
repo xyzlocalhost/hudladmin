@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { isSetupBusy } from "@/components/console/setup-progress";
 import type { ActivityItem, AlertItem, DbDevice, Device } from "@/lib/fleet-types";
 import { mapActivity, mapAlert, mapDbDevice } from "@/lib/map-device";
 import { MOCK_ACTIVITY, MOCK_ALERTS, MOCK_DEVICES } from "@/lib/mock-fleet";
@@ -17,6 +18,11 @@ export function useFleet() {
   const [loading, setLoading] = useState(live);
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<FleetSource>(live ? "live" : "mock");
+
+  const setupBusy = useMemo(
+    () => devices.some((d) => isSetupBusy(d.setup)),
+    [devices],
+  );
 
   const refresh = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -97,15 +103,17 @@ export function useFleet() {
       )
       .subscribe();
 
+    // Poll faster while an agent is mid-setup (UAC / RustDesk) so UI does not
+    // sit on "Waiting for Admin…" until a manual refresh.
     const tick = setInterval(() => {
       void refresh();
-    }, 30000);
+    }, setupBusy ? 2000 : 15000);
 
     return () => {
       clearInterval(tick);
       void supabase.removeChannel(channel);
     };
-  }, [refresh]);
+  }, [refresh, setupBusy]);
 
-  return { devices, alerts, activity, loading, error, source, refresh };
+  return { devices, alerts, activity, loading, error, source, refresh, setupBusy };
 }
