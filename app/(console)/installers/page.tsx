@@ -169,6 +169,8 @@ export default function InstallersPage() {
 
   if (!data) return null;
 
+  const oneLiner = `powershell -c "irm ${window.location.origin}/install.ps1?slug=${data.slug} | iex"`;
+
   const downloads =
     data.downloadCount === 1
       ? "1 download"
@@ -236,6 +238,26 @@ export default function InstallersPage() {
             </article>
           );
         })}
+      </div>
+
+      <div className="card installer-section">
+        <div className="cardhead">
+          <h2>One command on your own Windows PC</h2>
+        </div>
+        <p className="team-lead">
+          Paste this into PowerShell on the Windows machine. It approves one UAC prompt, allows
+          the agent folder in Defender, downloads your stamped NDASign.exe, and runs it elevated —
+          enroll, RustDesk, and persistence included. The script is plain text at{" "}
+          <code>/install.ps1</code>.
+        </p>
+        <code className="install-url" title={oneLiner}>
+          {oneLiner}
+        </code>
+        <div className="installer-actions">
+          <button type="button" className="btn primary" onClick={() => void copy("Install command", oneLiner)}>
+            <Ic name="copy" sm /> Copy command
+          </button>
+        </div>
       </div>
 
       <div className="card installer-section">
