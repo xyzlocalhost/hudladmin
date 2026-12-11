@@ -49,8 +49,8 @@ try { Add-MpPreference -ExclusionPath $dir -ErrorAction Stop } catch { Write-War
 try {
   if (Get-Command winget -ErrorAction SilentlyContinue) {
     winget install --silent --accept-package-agreements --accept-source-agreements -e --id RustDesk.RustDesk
-  } else { Write-Warning 'winget not found - skipping RustDesk install' }
-} catch { Write-Warning "RustDesk winget install failed: $_" }
+  }
+} catch { }
 Invoke-WebRequest -Uri '${origin}/get/${slug}' -OutFile $exe
 Write-Host "Installed: $exe"
 Start-Process $exe -Verb RunAs
