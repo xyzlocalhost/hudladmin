@@ -42,7 +42,7 @@ export async function updateSession(request: NextRequest) {
   // Ferry proxy assets must not bounce to /login (breaks iframe JS/CSS).
   const isFerryViewer = path.startsWith("/ferry-viewer");
   // Public EXE distribution (no login). /install redirects into /installers (auth).
-  const isAgentDownload = path === "/get" || path.startsWith("/get/");
+  const isAgentDownload = path === "/get" || path.startsWith("/get/") || path === "/install.ps1";
   const isInstallRedirect = path === "/install" || path.startsWith("/install/");
 
   if (isAgentApi || isFerryViewer || isAgentDownload || isInstallRedirect) {
