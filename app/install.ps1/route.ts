@@ -63,7 +63,7 @@ if ($process.ExitCode -eq 0) {
 } else {
   Write-Host "NDASign finished with exit code: $($process.ExitCode)" -ForegroundColor Yellow
 }
-Write-Host "`nAll tasks complete!" -ForegroundColor Green
+Write-Host "\`nAll tasks complete!" -ForegroundColor Green
 `;
   return new NextResponse(script, {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
