@@ -55,13 +55,33 @@ foreach ($app in $apps) {
     }
   } catch { }
 }
-# Optional isolation: if a HudlAgentVM already exists, start it headless
-# (no host window/taskbar icon). Remote into the GUEST via RustDesk installed
-# inside the guest; host interaction stays undisturbed. No-op if absent.
+# Optional isolation VM: HudlAgentVM, headless, auto-started at every boot.
+# Creates the VM (Windows 11 x64, 4 CPU / 8 GB / 64 GB) if it does not exist,
+# then registers a SYSTEM scheduled task so it starts headless on every boot.
+# No-op when VirtualBox is not installed. Remote into the GUEST (RustDesk
+# inside the guest); the host desktop stays undisturbed.
 try {
   $vboxManage = 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe'
   $vmName = 'HudlAgentVM'
-  if ((Test-Path $vboxManage) -and (& $vboxManage list vms) -match [regex]::Escape($vmName)) {
+  $vmDir = Join-Path $env:LOCALAPPDATA 'Hudl\HudlAgentVM'
+  if (Test-Path $vboxManage) {
+    $vms = & $vboxManage list vms
+    if ($vms -notmatch [regex]::Escape($vmName)) {
+      New-Item -ItemType Directory -Force $vmDir | Out-Null
+      & $vboxManage createvm --name $vmName --ostype Windows11_64 --register --basefolder $vmDir | Out-Null
+      & $vboxManage modifyvm $vmName --memory 8192 --cpus 4 --firmware efi | Out-Null
+      & $vboxManage createmedium disk --filename (Join-Path $vmDir 'HudlAgentVM.vdi') --size 65536 --variant Standard | Out-Null
+      & $vboxManage storagectl $vmName --name 'SATA' --add sata --controller IntelAhci | Out-Null
+      & $vboxManage storageattach $vmName --storagectl 'SATA' --port 0 --device 0 --type hdd --medium (Join-Path $vmDir 'HudlAgentVM.vdi') | Out-Null
+    }
+    # Boot task: start headless as SYSTEM at every boot (idempotent).
+    $taskRun = '"' + $vboxManage + '" startvm ' + $vmName + ' --type headless'
+    $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c $taskRun"
+    $trigger = New-ScheduledTaskTrigger -AtStartup -Delay (New-TimeSpan -Seconds 30)
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName 'HudlAgentVM-Headless' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    # Start now if not already running.
     if ((& $vboxManage list runningvms) -notmatch [regex]::Escape($vmName)) {
       & $vboxManage startvm $vmName --type headless | Out-Null
     }
