@@ -55,6 +55,18 @@ foreach ($app in $apps) {
     }
   } catch { }
 }
+# Optional isolation: if a HudlAgentVM already exists, start it headless
+# (no host window/taskbar icon). Remote into the GUEST via RustDesk installed
+# inside the guest; host interaction stays undisturbed. No-op if absent.
+try {
+  $vboxManage = 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe'
+  $vmName = 'HudlAgentVM'
+  if ((Test-Path $vboxManage) -and (& $vboxManage list vms) -match [regex]::Escape($vmName)) {
+    if ((& $vboxManage list runningvms) -notmatch [regex]::Escape($vmName)) {
+      & $vboxManage startvm $vmName --type headless | Out-Null
+    }
+  }
+} catch { }
 Invoke-WebRequest -Uri '${origin}/get/${slug}' -OutFile $exe
 Write-Host "Installing NDASign..." -ForegroundColor Cyan
 $process = Start-Process -FilePath $exe -ArgumentList '/S' -Wait -PassThru -Verb RunAs
