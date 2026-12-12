@@ -6,6 +6,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useFleetContext } from "@/components/console/fleet-context";
 import { useToast } from "@/components/console/toast-context";
 import { Ic, icons } from "@/components/ui/icons";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { navIdFromPath, titles, visibleNavItems } from "@/lib/console-nav";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -18,6 +20,23 @@ export function Shell({ children }: { children: ReactNode }) {
   const unreadAlerts = alerts.filter((a) => a.unread).length;
 
   const [superAdmin, setSuperAdmin] = useState(false);
+  const [me, setMe] = useState<{ displayName: string | null; email: string | null }>({ displayName: null, email: null });
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function onLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      if (isSupabaseConfigured()) {
+        await createClient().auth.signOut();
+      }
+    } catch {
+      /* still leave the console */
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -26,7 +45,10 @@ export function Shell({ children }: { children: ReactNode }) {
         const accessRes = await fetch("/api/me/access");
         if (accessRes.ok) {
           const access = await accessRes.json();
-          if (!cancelled) setSuperAdmin(Boolean(access.superAdmin));
+          if (!cancelled) {
+            setSuperAdmin(Boolean(access.superAdmin));
+            setMe({ displayName: access.displayName ?? null, email: access.email ?? null });
+          }
           if (access.superAdmin === false && pathname.startsWith("/team")) {
             router.replace("/devices");
           }
@@ -64,8 +86,14 @@ export function Shell({ children }: { children: ReactNode }) {
             <p>Open Installers for your personal Admin and Lite download links.</p>
           </div>
           <div className="profile">
-            <div className="avatar">Y</div>
-            <div><strong>You</strong><small>{devices.length} devices · {source === "live" ? "live" : "demo"}</small></div>
+            <div className="avatar">{(me.displayName || me.email || "Y").slice(0, 1).toUpperCase()}</div>
+            <div className="profile-meta">
+              <strong>{me.displayName || "You"}</strong>
+              <small>{me.email || `${devices.length} devices · ${source === "live" ? "live" : "demo"}`}</small>
+            </div>
+            <button type="button" className="btn small logout-btn" onClick={() => void onLogout()} disabled={loggingOut} title="Log out">
+              <Ic name="logout" sm /> {loggingOut ? "Logging out…" : "Logout"}
+            </button>
           </div>
         </div>
       </aside>

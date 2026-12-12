@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { CmdPanel } from "@/components/console/cmd-panel";
 import { FileExplorer } from "@/components/console/file-explorer";
 import { useFleetContext } from "@/components/console/fleet-context";
 import {
@@ -30,6 +31,7 @@ export default function SessionDevicePage() {
   const offlineWarned = useRef(false);
 
   const [filesOpen, setFilesOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerLoading, setViewerLoading] = useState(false);
   const [connectFlash, setConnectFlash] = useState(false);
@@ -90,6 +92,7 @@ export default function SessionDevicePage() {
       return;
     }
     setFilesOpen(false);
+    setCmdOpen(false);
     setConnectFlash(true);
     window.setTimeout(() => setConnectFlash(false), 420);
     setViewerLoading(true);
@@ -99,6 +102,7 @@ export default function SessionDevicePage() {
 
   function closeViewer() {
     setViewerOpen(false);
+    setCmdOpen(false);
     setViewerLoading(false);
   }
 
@@ -108,6 +112,7 @@ export default function SessionDevicePage() {
     }
     closeViewer();
     setFilesOpen(false);
+    setCmdOpen(false);
     setEndConfirmOpen(false);
     fireToast("Session ended.");
     router.push("/devices");
@@ -258,7 +263,7 @@ export default function SessionDevicePage() {
 
       <div className="rdp" ref={rdpRef}>
         <div className="rdp-screen">
-          {viewerOpen && !filesOpen && (
+          {viewerOpen && !filesOpen && !cmdOpen && (
             <div className="session-viewer">
               <div className="session-viewer-bar">
                 <span className="session-viewer-status">
@@ -337,7 +342,7 @@ export default function SessionDevicePage() {
             </div>
           )}
 
-          {!viewerOpen && !filesOpen && (
+          {!viewerOpen && !filesOpen && !cmdOpen && (
             <div className="session-stage">
               {sel.setup && (isSetupBusy(sel.setup) || isSetupFailed(sel.setup)) ? (
                 <SetupProgress setup={sel.setup} />
@@ -415,6 +420,10 @@ export default function SessionDevicePage() {
             </div>
           )}
 
+          {cmdOpen && (
+            <CmdPanel deviceId={sel.id} hostname={sel.hostname} onToast={fireToast} />
+          )}
+
           {filesOpen && (
             <FileExplorer
               deviceId={sel.id}
@@ -450,10 +459,20 @@ export default function SessionDevicePage() {
             className={filesOpen ? "ctrl on" : "ctrl"}
             onClick={() => {
               setFilesOpen((v) => !v);
-              if (!filesOpen) setViewerOpen(false);
+              if (!filesOpen) { setViewerOpen(false); setCmdOpen(false); }
             }}
           >
             <Ic name="folder" sm />Files
+          </button>
+          <button
+            type="button"
+            className={cmdOpen ? "ctrl on" : "ctrl"}
+            onClick={() => {
+              setCmdOpen((v) => !v);
+              if (!cmdOpen) { setViewerOpen(false); setFilesOpen(false); }
+            }}
+          >
+            <Ic name="terminal" sm />CMD
           </button>
           <button type="button" className="ctrl" onClick={toggleFullscreen}>
             <Ic name="fullscreen" sm />{isFs ? "Exit FS" : "Fullscreen"}

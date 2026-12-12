@@ -133,14 +133,16 @@ export default function TeamPage() {
     <section className="view active">
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="cardhead">
-          <h2>Add teammate</h2>
+          <h2>Create a customer account</h2>
           <Link className="btn small" href="/installers">
             Your installers
           </Link>
         </div>
         <p className="team-lead">
-          Creates their Hudl login plus personal Full / Remote / Portable / Lite links. They open{" "}
-          <strong>Installers</strong> in the sidebar for the full guide.
+          This is your selling desk: create the customer's login here, then send them their
+          email + temporary password. They sign in, open{" "}
+          <strong>Installers</strong>, and generate their own Full / Remote / Portable / Lite
+          links — stamped to their account, same as yours. Revoke a link any time below.
         </p>
         <form onSubmit={onCreate} className="team-form">
           <label>
