@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Ic } from "@/components/ui/icons";
 import { useOpenSession } from "@/hooks/useOpenSession";
 import { statusLabel } from "@/lib/console-nav";
+import { oobBadgeLabel } from "@/lib/oob";
 import type { DeviceStatus } from "@/lib/fleet-types";
 
 export default function DevicesPage() {
@@ -105,6 +106,19 @@ export default function DevicesPage() {
                   {d.agentProfile ? (
                     <div className="setup-pill">{d.agentProfile}</div>
                   ) : null}
+                  {oobBadgeLabel(d.oobAvailable) ? (
+                    <div
+                      className={`setup-pill${d.oobAvailable ? " ok" : " err"}`}
+                      title={d.oobDetail || undefined}
+                    >
+                      {oobBadgeLabel(d.oobAvailable)}
+                      {d.oobMethod && d.oobAvailable ? ` · ${d.oobMethod}` : ""}
+                    </div>
+                  ) : (
+                    <div className="setup-pill" title="Older agent has not reported hardware yet — update the agent to detect out-of-band support">
+                      OOB not reported
+                    </div>
+                  )}
                   {d.persistenceEnabled === true ? (
                     <div className="setup-pill ok" title={d.persistenceDetail || "Boot task present"}>
                       Persistence on

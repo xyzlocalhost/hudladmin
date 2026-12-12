@@ -36,6 +36,13 @@ export function mapDbDevice(row: DbDevice): Device {
     persistenceMethod: row.persistence_method ?? null,
     persistenceDetail: row.persistence_detail ?? null,
     persistenceCheckedAt: row.persistence_checked_at ?? null,
+    manufacturer: row.manufacturer ?? null,
+    model: row.model ?? null,
+    cpuModel: row.cpu_model ?? null,
+    oobAvailable: typeof row.oob_available === "boolean" ? row.oob_available : null,
+    oobMethod: row.oob_method ?? null,
+    oobDetail: row.oob_detail ?? null,
+    oobCheckedAt: row.oob_checked_at ?? null,
   };
 }
 

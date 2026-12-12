@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hashToken, newDeviceToken } from "@/lib/agent-auth";
 import { resolveEnrollSecret } from "@/lib/enroll-keys";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { detectOob } from "@/lib/oob";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
@@ -12,6 +13,9 @@ type Body = {
   os?: string;
   agent_version?: string;
   lan_ip?: string | null;
+  manufacturer?: string | null;
+  model?: string | null;
+  cpu_model?: string | null;
 };
 
 async function resolveLegacyOwnerId(
@@ -69,6 +73,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "hostname required" }, { status: 400 });
     }
 
+    const oob = detectOob({
+      manufacturer: body.manufacturer ?? null,
+      model: body.model ?? null,
+      cpuModel: body.cpu_model ?? null,
+    });
+    const oobPatch = oob
+      ? {
+          manufacturer: body.manufacturer ?? null,
+          model: body.model ?? null,
+          cpu_model: body.cpu_model ?? null,
+          oob_available: oob.available,
+          oob_method: oob.method,
+          oob_detail: oob.detail,
+          oob_checked_at: new Date().toISOString(),
+        }
+      : {};
+
     const ownerId = tenant.ownerUserId;
     const orgId = tenant.orgId;
     const token = newDeviceToken();
@@ -94,6 +115,7 @@ export async function POST(req: NextRequest) {
           agent_version: body.agent_version ?? null,
           lan_ip: body.lan_ip ?? null,
           org_id: orgId,
+          ...oobPatch,
           status: "online",
           last_seen_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -121,6 +143,7 @@ export async function POST(req: NextRequest) {
           status: "online",
           last_seen_at: new Date().toISOString(),
           role: "Fleet device",
+          ...oobPatch,
         })
         .select("id")
         .single();
@@ -141,6 +164,24 @@ export async function POST(req: NextRequest) {
         title: "Device enrolled",
         detail: `${hostname} first check-in`,
       });
+
+      if (oob?.available) {
+        await admin.from("alerts").insert({
+          owner_id: ownerId,
+          device_id: deviceId,
+          kind: "agent",
+          title: `Out-of-band available on ${name}`,
+          body: `${oob.method} detected: ${oob.detail}`,
+          unread: true,
+        });
+        await admin.from("activity_events").insert({
+          owner_id: ownerId,
+          device_id: deviceId,
+          kind: "agent",
+          title: "OOB capability detected",
+          detail: oob.detail,
+        });
+      }
 
       await admin.from("alerts").insert({
         owner_id: ownerId,

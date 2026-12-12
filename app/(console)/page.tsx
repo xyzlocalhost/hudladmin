@@ -42,6 +42,16 @@ export default function OverviewPage() {
             href: "/devices",
           },
           {
+            label: "OOB available",
+            icon: "shield",
+            num: String(devices.filter((d) => d.oobAvailable).length),
+            sub:
+              devices.some((d) => d.oobAvailable == null)
+                ? "Some agents not reporting hardware yet"
+                : `${devices.filter((d) => d.oobAvailable === false).length} without built-in OOB`,
+            href: "/devices",
+          },
+          {
             label: "Installers",
             icon: "download",
             num: "4",

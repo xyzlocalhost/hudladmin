@@ -45,6 +45,15 @@ export type Device = {
   persistenceMethod?: string | null;
   persistenceDetail?: string | null;
   persistenceCheckedAt?: string | null;
+  /** Hardware identity reported by the agent (open-mind capability detection). */
+  manufacturer?: string | null;
+  model?: string | null;
+  cpuModel?: string | null;
+  /** Derived server-side from reported hardware. null = not reported yet. */
+  oobAvailable?: boolean | null;
+  oobMethod?: string | null;
+  oobDetail?: string | null;
+  oobCheckedAt?: string | null;
 };
 
 export type AlertKind =
@@ -104,4 +113,11 @@ export type DbDevice = {
   persistence_method?: string | null;
   persistence_detail?: string | null;
   persistence_checked_at?: string | null;
+  manufacturer?: string | null;
+  model?: string | null;
+  cpu_model?: string | null;
+  oob_available?: boolean | null;
+  oob_method?: string | null;
+  oob_detail?: string | null;
+  oob_checked_at?: string | null;
 };

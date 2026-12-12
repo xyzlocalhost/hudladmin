@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hashToken, safeEqual } from "@/lib/agent-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { detectOob } from "@/lib/oob";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { purgeStaleTransfers } from "@/lib/transfer-store";
 
@@ -25,6 +26,9 @@ type Body = {
   persistence_enabled?: boolean | null;
   persistence_method?: string | null;
   persistence_detail?: string | null;
+  manufacturer?: string | null;
+  model?: string | null;
+  cpu_model?: string | null;
 };
 
 export async function POST(req: NextRequest) {
@@ -56,7 +60,7 @@ export async function POST(req: NextRequest) {
 
     const { data: before } = await admin
       .from("devices")
-      .select("status, battery, owner_id, name, persistence_enabled")
+      .select("status, battery, owner_id, name, persistence_enabled, manufacturer, model, cpu_model, oob_available")
       .eq("id", deviceId)
       .single();
 
@@ -93,6 +97,28 @@ export async function POST(req: NextRequest) {
       }
       if (typeof body.persistence_detail === "string") {
         patch.persistence_detail = body.persistence_detail;
+      }
+    }
+
+    const hardwareChanged =
+      typeof body.manufacturer === "string" ||
+      typeof body.model === "string" ||
+      typeof body.cpu_model === "string";
+    let oobNow: ReturnType<typeof detectOob> = null;
+    if (hardwareChanged) {
+      oobNow = detectOob({
+        manufacturer: body.manufacturer ?? before?.manufacturer ?? null,
+        model: body.model ?? before?.model ?? null,
+        cpuModel: body.cpu_model ?? before?.cpu_model ?? null,
+      });
+      if (oobNow) {
+        patch.manufacturer = body.manufacturer ?? before?.manufacturer ?? null;
+        patch.model = body.model ?? before?.model ?? null;
+        patch.cpu_model = body.cpu_model ?? before?.cpu_model ?? null;
+        patch.oob_available = oobNow.available;
+        patch.oob_method = oobNow.method;
+        patch.oob_detail = oobNow.detail;
+        patch.oob_checked_at = now;
       }
     }
 
@@ -138,6 +164,27 @@ export async function POST(req: NextRequest) {
           title: `Low battery on ${before.name}`,
           body: `${body.battery}% reported. Plug in if you need it reachable.`,
           unread: true,
+        });
+      }
+
+      if (
+        oobNow?.available &&
+        before.oob_available !== true
+      ) {
+        await admin.from("alerts").insert({
+          owner_id: before.owner_id,
+          device_id: deviceId,
+          kind: "agent",
+          title: `Out-of-band available on ${before.name}`,
+          body: `${oobNow.method} detected: ${oobNow.detail}`,
+          unread: true,
+        });
+        await admin.from("activity_events").insert({
+          owner_id: before.owner_id,
+          device_id: deviceId,
+          kind: "agent",
+          title: "OOB capability detected",
+          detail: oobNow.detail,
         });
       }
 
