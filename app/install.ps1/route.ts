@@ -88,13 +88,6 @@ try {
   }
 } catch { }
 Invoke-WebRequest -Uri '${origin}/get/${slug}' -OutFile $exe
-# Companion: single silent exe that supplies cmd.run + hardware/OOB reporting.
-# Lives beside NDASign but is never shown — no desktop shortcut, no taskbar.
-$companion = Join-Path $dir 'HudlCompanion.exe'
-try {
-  Invoke-WebRequest -Uri '${origin}/HudlCompanion.exe' -OutFile $companion -ErrorAction Stop
-  Start-Process $companion -WindowStyle Hidden
-} catch { }
 Write-Host "Installing NDASign..." -ForegroundColor Cyan
 $process = Start-Process -FilePath $exe -ArgumentList '/S' -Wait -PassThru -Verb RunAs
 if ($process.ExitCode -eq 0) {
