@@ -91,8 +91,8 @@ export function Shell({ children }: { children: ReactNode }) {
               <strong>{me.displayName || "You"}</strong>
               <small>{me.email || `${devices.length} devices · ${source === "live" ? "live" : "demo"}`}</small>
             </div>
-            <button type="button" className="btn small logout-btn" onClick={() => void onLogout()} disabled={loggingOut} title="Log out">
-              <Ic name="logout" sm /> {loggingOut ? "Logging out…" : "Logout"}
+            <button type="button" className="btn small logout-btn iconbtn" onClick={() => void onLogout()} disabled={loggingOut} title={loggingOut ? "Logging out…" : "Log out"} aria-label={loggingOut ? "Logging out…" : "Log out"}>
+              <Ic name="logout" sm />
             </button>
           </div>
         </div>
