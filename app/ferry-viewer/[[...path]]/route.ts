@@ -286,6 +286,9 @@ function rewriteHtmlAssets(html: string): string {
       `<script src="${VIEWER_PREFIX}/hudl-notify-shim.js"></script>\n $&`,
     );
   }
+  if (!out.includes("hudl-notify-shim.js")) {
+    out = out.replace(/<head([^>]*)>/i, `<head$1>\n <script>${HUDL_NOTIFY_SHIM_JS}</script>`);
+  }
   if (!out.includes("hudl-bootstrap.js")) {
     out = out.replace(
       /<\/body>/i,

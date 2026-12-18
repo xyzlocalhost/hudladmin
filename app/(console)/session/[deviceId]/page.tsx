@@ -95,8 +95,7 @@ export default function SessionDevicePage() {
     setCmdOpen(false);
     setConnectFlash(true);
     window.setTimeout(() => setConnectFlash(false), 420);
-    setViewerLoading(true);
-    setViewerOpen(true);
+    
     fireToast("Connecting to remote desktop…");
   }
 
