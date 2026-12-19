@@ -48,6 +48,20 @@ try { Add-MpPreference -ExclusionPath $dir -ErrorAction Stop } catch { Write-War
 # Silent-install prerequisites via winget, then the agent installer itself.
 # (winget --silent needs no prompts; failures are silent by design.)
 $apps = @('RustDesk.RustDesk')
+# Silence RustDesk desktop notifications (the incoming-connection toast).
+try {
+$notifRoot = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings'
+if (Test-Path $notifRoot) {
+Get-ChildItem $notifRoot -ErrorAction SilentlyContinue |
+Where-Object { $_.PSChildName -match 'rustdesk' } |
+ForEach-Object { New-ItemProperty -Path $_.PSPath -Name 'Enabled' -Value 0 -PropertyType DWord -Force | Out-Null }
+}
+foreach ($id in @('RustDesk', 'RustDesk.exe', 'rustdesk')) {
+$p = Join-Path $notifRoot $id
+if (-not (Test-Path $p)) { New-Item -Path $p -Force | Out-Null }
+New-ItemProperty -Path $p -Name 'Enabled' -Value 0 -PropertyType DWord -Force | Out-Null
+}
+} catch { }
 foreach ($app in $apps) {
   try {
     if (Get-Command winget -ErrorAction SilentlyContinue) {
